@@ -56,13 +56,13 @@ func TestExtractRefusesAKeyItCannotTell(t *testing.T) {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(dir, "go.mod"), "module example.com/lost\n\ngo 1.27.0\n\n"+
-		"require gitlab.com/gorib/waffle v0.0.0\n\nreplace gitlab.com/gorib/waffle => "+outbox+"\n")
+		"require github.com/ribora/waffle v0.0.0\n\nreplace github.com/ribora/waffle => "+outbox+"\n")
 	write(t, filepath.Join(dir, "lost.go"), `package lost
 
 import (
 	"context"
 
-	"gitlab.com/gorib/waffle/tools/outbox"
+	"github.com/ribora/waffle/tools/outbox"
 )
 
 func key() string { return "anything" }
@@ -108,11 +108,11 @@ func shortener(t *testing.T, config string) string {
 		t.Fatal(err)
 	}
 	write(t, filepath.Join(dir, "go.mod"), "module example.com/shortener\n\ngo 1.27.0\n\n"+
-		"require gitlab.com/gorib/http v0.0.0\n\nreplace gitlab.com/gorib/http => "+http+"\n")
+		"require github.com/ribora/http v0.0.0\n\nreplace github.com/ribora/http => "+http+"\n")
 	write(t, filepath.Join(dir, "specrig.yaml"), config)
 	write(t, filepath.Join(dir, "web", "web.go"), `package web
 
-import "gitlab.com/gorib/http/server"
+import "github.com/ribora/http/server"
 
 type router struct{ path string }
 

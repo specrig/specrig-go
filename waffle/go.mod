@@ -3,11 +3,11 @@ module github.com/specrig/specrig-go/waffle
 go 1.27.0
 
 require (
+	github.com/ribora/amqp v1.10.0
+	github.com/ribora/env v1.1.0
+	github.com/ribora/failure v1.5.0
+	github.com/ribora/waffle v1.28.0
 	github.com/specrig/specrig-go v0.3.2
-	gitlab.com/gorib/amqp v1.9.4
-	gitlab.com/gorib/env v1.0.3
-	gitlab.com/gorib/failure v1.4.1
-	gitlab.com/gorib/waffle v1.25.3
 	golang.org/x/tools v0.52.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261026165753-2ffab32bce7e
 	google.golang.org/grpc v1.84.0
@@ -23,12 +23,12 @@ require (
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/pborman/getopt/v2 v2.2.0 // indirect
 	github.com/rabbitmq/amqp091-go v1.16.0 // indirect
-	gitlab.com/gorib/grpc v1.7.2 // indirect
-	gitlab.com/gorib/hilton v1.2.5 // indirect
-	gitlab.com/gorib/http v1.15.1 // indirect
-	gitlab.com/gorib/pry v1.4.3 // indirect
-	gitlab.com/gorib/session v1.2.1 // indirect
-	gitlab.com/gorib/whisk v1.4.1 // indirect
+	github.com/ribora/grpc v1.8.0 // indirect
+	github.com/ribora/hilton v1.3.0 // indirect
+	github.com/ribora/http v1.16.0 // indirect
+	github.com/ribora/pry v1.5.0 // indirect
+	github.com/ribora/session v1.3.0 // indirect
+	github.com/ribora/whisk v1.5.0 // indirect
 	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/net v0.61.0 // indirect
 	golang.org/x/sync v0.24.0 // indirect

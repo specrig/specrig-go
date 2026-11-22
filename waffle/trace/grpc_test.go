@@ -15,8 +15,8 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"gitlab.com/gorib/failure"
-	waffleGrpc "gitlab.com/gorib/waffle/tools/grpc"
+	"github.com/ribora/failure"
+	waffleGrpc "github.com/ribora/waffle/tools/grpc"
 
 	record "github.com/specrig/specrig-go/trace"
 )

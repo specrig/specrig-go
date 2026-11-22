@@ -162,7 +162,7 @@ app, err := diogen.InitAppWith(diogen.Replacements{ /* the cut */ })
 
 Every field of `Replacements` is a seam — a place a test *may* fill in instead of
 letting the container build it, if `replacements.allow` in `specrig.yaml` grants
-it. See [DI overview](https://gitlab.com/gorib/waffle/-/blob/main/docs/di/overview.md#testing-with-the-container) for the
+it. See [DI overview](https://github.com/ribora/waffle/-/blob/main/docs/di/overview.md#testing-with-the-container) for the
 mechanics and
 [`go tool specrig replacements`](commands.md#go-tool-specrig-replacements) for the
 tooling.

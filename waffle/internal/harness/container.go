@@ -11,21 +11,21 @@ import (
 	"strings"
 	"unicode"
 
-	waffle "gitlab.com/gorib/waffle/container"
+	waffle "github.com/ribora/waffle/container"
 )
 
 var (
-	sqlDb        = waffle.TypeRef{Path: "gitlab.com/gorib/sql", Name: "Db"}
-	redisDb      = waffle.TypeRef{Path: "gitlab.com/gorib/redis", Name: "Db"}
+	sqlDb        = waffle.TypeRef{Path: "github.com/ribora/sql", Name: "Db"}
+	redisDb      = waffle.TypeRef{Path: "github.com/ribora/redis", Name: "Db"}
 	grpcConn     = waffle.TypeRef{Path: "google.golang.org/grpc", Name: "ClientConnInterface"}
-	pryLogger    = waffle.TypeRef{Path: "gitlab.com/gorib/pry", Name: "Logger"}
-	hiltonTracer = waffle.TypeRef{Path: "gitlab.com/gorib/hilton", Name: "Provider"}
-	consumer     = waffle.TypeRef{Path: "gitlab.com/gorib/waffle/tools/scribus", Name: "Consumer"}
-	publisher    = waffle.TypeRef{Path: "gitlab.com/gorib/amqp", Name: "Publisher"}
+	pryLogger    = waffle.TypeRef{Path: "github.com/ribora/pry", Name: "Logger"}
+	hiltonTracer = waffle.TypeRef{Path: "github.com/ribora/hilton", Name: "Provider"}
+	consumer     = waffle.TypeRef{Path: "github.com/ribora/waffle/tools/scribus", Name: "Consumer"}
+	publisher    = waffle.TypeRef{Path: "github.com/ribora/amqp", Name: "Publisher"}
 
 	// By what builds it, not by its type: a service may narrow the transport to
 	// a port of its own, interface{ http.RoundTripper }.
-	neighbourTransport = "gitlab.com/gorib/http/client.NewTransport"
+	neighbourTransport = "github.com/ribora/http/client.NewTransport"
 )
 
 // Every list holds Replacements fields: a type the container carries twice is
@@ -130,7 +130,7 @@ func read(container waffle.Container, importPath string, seams []waffle.Seam) (s
 					"database for postgres, mysql and sqlite only", container.File, seam.Field, driver)
 			}
 			if out.Dialect != nil && out.Dialect != found {
-				return shape{}, fmt.Errorf("%s builds one gitlab.com/gorib/sql.Db for %s and another for %s, "+
+				return shape{}, fmt.Errorf("%s builds one github.com/ribora/sql.Db for %s and another for %s, "+
 					"and the harness fills every one with the same database", container.File, out.Dialect.Name, found.Name)
 			}
 			out.Dialect, out.Database = found, append(out.Database, seam.Field)
@@ -366,7 +366,7 @@ func commands(file *ast.File, imports map[string]string) (single, lists []string
 			return false
 		}
 		x, ok := selector.X.(*ast.Ident)
-		return ok && imports[x.Name] == "gitlab.com/gorib/waffle/app"
+		return ok && imports[x.Name] == "github.com/ribora/waffle/app"
 	}
 	for _, field := range structure.Fields.List {
 		into := &single

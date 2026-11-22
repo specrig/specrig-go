@@ -8,7 +8,7 @@ import (
 	"net/http"
 
 	record "github.com/specrig/specrig-go/trace"
-	"gitlab.com/gorib/waffle/tools/tap"
+	"github.com/ribora/waffle/tools/tap"
 )
 
 // HTTP records every request the suite sends to the service's own server, under

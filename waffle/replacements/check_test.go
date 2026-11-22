@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	waffle "gitlab.com/gorib/waffle/container"
+	waffle "github.com/ribora/waffle/container"
 )
 
 // Seams are handed in rather than read off a container: what is under test here

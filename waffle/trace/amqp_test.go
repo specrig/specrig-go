@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"gitlab.com/gorib/amqp"
+	"github.com/ribora/amqp"
 )
 
 type discard struct{}

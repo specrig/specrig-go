@@ -8,7 +8,7 @@ import (
 
 	"github.com/specrig/specrig-go/waffle/internal/command"
 	check "github.com/specrig/specrig-go/waffle/replacements"
-	waffle "gitlab.com/gorib/waffle/container"
+	waffle "github.com/ribora/waffle/container"
 )
 
 func New() *cmd {

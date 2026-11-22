@@ -22,9 +22,9 @@ func (k kind) String() string {
 }
 
 const (
-	httpServer = "gitlab.com/gorib/http/server"
-	httpClient = "gitlab.com/gorib/http/client"
-	scribus    = "gitlab.com/gorib/waffle/tools/scribus"
+	httpServer = "github.com/ribora/http/server"
+	httpClient = "github.com/ribora/http/client"
+	scribus    = "github.com/ribora/waffle/tools/scribus"
 )
 
 // Where a name leaves the service, library by library.
@@ -53,10 +53,10 @@ func verbFrom(pkg, typ, method string, verbArg, arg int, k kind) sink {
 }
 
 var sinks = []sink{
-	at("gitlab.com/gorib/waffle/tools/outbox", "Publisher", "Publish", 1, publishes),
-	at("gitlab.com/gorib/waffle/tools/outbox", "Publisher", "Enqueue", 1, publishes),
-	at("gitlab.com/gorib/amqp", "Publisher", "Publish", 1, publishes),
-	at("gitlab.com/gorib/amqp", "consumer", "Bind", 0, consumes),
+	at("github.com/ribora/waffle/tools/outbox", "Publisher", "Publish", 1, publishes),
+	at("github.com/ribora/waffle/tools/outbox", "Publisher", "Enqueue", 1, publishes),
+	at("github.com/ribora/amqp", "Publisher", "Publish", 1, publishes),
+	at("github.com/ribora/amqp", "consumer", "Bind", 0, consumes),
 	at("github.com/rabbitmq/amqp091-go", "Channel", "Publish", 1, publishes),
 	at("github.com/rabbitmq/amqp091-go", "Channel", "PublishWithContext", 2, publishes),
 	at("github.com/rabbitmq/amqp091-go", "Channel", "PublishWithDeferredConfirm", 1, publishes),

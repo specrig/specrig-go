@@ -14,7 +14,7 @@ import (
 	"strings"
 
 	"github.com/specrig/specrig-go/waffle/internal/command"
-	waffle "gitlab.com/gorib/waffle/container"
+	waffle "github.com/ribora/waffle/container"
 )
 
 //go:embed templates/*
@@ -257,7 +257,7 @@ func imports(s shape, own hooks, migrations []map[string]string, container, pkg 
 	add("", "github.com/specrig/specrig-go/waffle/trace")
 	add("", "github.com/specrig/specrig-go/flows")
 	if len(s.Commands)+len(s.CommandLists) > 0 {
-		add("waffleApp", "gitlab.com/gorib/waffle/app")
+		add("waffleApp", "github.com/ribora/waffle/app")
 	}
 	if godog {
 		add("", "github.com/cucumber/godog")
@@ -265,29 +265,29 @@ func imports(s shape, own hooks, migrations []map[string]string, container, pkg 
 	add(pkg, container)
 	if len(s.Database) > 0 {
 		std = append(std, "io/fs")
-		add("", "gitlab.com/gorib/sql/sqltest")
-		add("waffleMigrate", "gitlab.com/gorib/waffle/tools/migrate")
+		add("", "github.com/ribora/sql/sqltest")
+		add("waffleMigrate", "github.com/ribora/waffle/tools/migrate")
 		for _, m := range migrations {
 			add(m["Alias"], m["Path"])
 		}
 	}
 	if len(s.Redis) > 0 {
-		add("", "gitlab.com/gorib/redis/redistest")
+		add("", "github.com/ribora/redis/redistest")
 	}
 	if len(s.Logger) > 0 {
-		add("", "gitlab.com/gorib/pry")
+		add("", "github.com/ribora/pry")
 	}
 	if len(s.Hilton) > 0 {
-		add("", "gitlab.com/gorib/hilton")
+		add("", "github.com/ribora/hilton")
 	}
 	if len(s.Consumer) > 0 {
-		add("", "gitlab.com/gorib/waffle/tools/scribus")
+		add("", "github.com/ribora/waffle/tools/scribus")
 	}
 	if len(s.Publisher) > 0 {
-		add("", "gitlab.com/gorib/amqp")
+		add("", "github.com/ribora/amqp")
 	}
 	if len(s.Dead) > 0 {
-		add("grpcClient", "gitlab.com/gorib/grpc/client")
+		add("grpcClient", "github.com/ribora/grpc/client")
 	}
 	if len(s.Neighbours) > 0 {
 		add("", "github.com/specrig/specrig-go/standin")
@@ -296,13 +296,13 @@ func imports(s shape, own hooks, migrations []map[string]string, container, pkg 
 		}
 	}
 	if s.Grpc.Present() {
-		add("waffleGrpc", "gitlab.com/gorib/waffle/tools/grpc")
+		add("waffleGrpc", "github.com/ribora/waffle/tools/grpc")
 	}
 	if len(s.Http) > 0 {
-		add("waffleHttp", "gitlab.com/gorib/waffle/tools/http")
+		add("waffleHttp", "github.com/ribora/waffle/tools/http")
 	}
 	if len(s.Http) > 1 {
-		add("httpServer", "gitlab.com/gorib/http/server")
+		add("httpServer", "github.com/ribora/http/server")
 	}
 	seen := map[string]bool{}
 	for _, c := range s.Clients {

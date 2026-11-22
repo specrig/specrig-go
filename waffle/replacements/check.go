@@ -13,7 +13,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	waffle "gitlab.com/gorib/waffle/container"
+	waffle "github.com/ribora/waffle/container"
 )
 
 func Check() error {

@@ -43,7 +43,7 @@ func Down(ctx context.Context) error { return set.Down(ctx) }
 type Variables struct {
 {{range .Variables}}{{.Key}} {{.Type}}
 {{end}}
-// What no code reads through gitlab.com/gorib/env, set like the rest. A key
+// What no code reads through github.com/ribora/env, set like the rest. A key
 // that is a field above belongs in that field, and Env refuses it here.
 Custom map[string]string
 }

@@ -38,12 +38,12 @@ clients, err := app.Serve()
 
 ### What is read off the container
 
-- **The systems.** A `gitlab.com/gorib/sql.Db` seam means a database and every `domain/*/cmd/migrate`, in name order: [mysql or sqlite](#mysql-and-sqlite) where the markup gives `sql.NewDb` that driver as a literal, postgres otherwise; a `gitlab.com/gorib/redis.Db` seam means redis.
+- **The systems.** A `github.com/ribora/sql.Db` seam means a database and every `domain/*/cmd/migrate`, in name order: [mysql or sqlite](#mysql-and-sqlite) where the markup gives `sql.NewDb` that driver as a literal, postgres otherwise; a `github.com/ribora/redis.Db` seam means redis.
 - **The recorders.** A seam of `pry.Logger`, `hilton.Provider`, `scribus.Consumer` or `amqp.Publisher` — or of the service's own interface over a publisher built by `amqp.NewPublisher` — gets the recording implementation, handed back on `App`. A `di.Tags` collection of one of these types is left alone: one recorder is not a list.
 - **The trace.** Every call, event and command that crosses the service's edge is traced for [flows](flows.md#the-suites-record): the suite's calls, the typed clients a scenario replaced, the requests the HTTP stand-ins answer, the publishers, and the container's commands — single ones and `di.Tags` collections of them — behind getters `App` shadows.
 - **The dead connections.** Every `grpc.ClientConnInterface` seam becomes `grpcClient.Dead(...)`, labelled with the typed clients built on it and the variables its constructor reads: `customer.AccountServiceClient, customer.CustomersServiceClient (AUSWEIS_HOST, AUSWEIS_PORT)`. Both halves are facts of the container; nothing is inferred from how a service names its variables.
-- **The HTTP neighbours.** Every seam `gitlab.com/gorib/http/client.NewTransport` builds — declared as `http.RoundTripper` or as a port of the service's own that is one — gets a stand-in, under `app.Neighbours` by the name of what uses it: `NetHttpRoundTripperForServiceSecurityAdapter` is `app.Neighbours.ServiceSecurityAdapter`. See [An HTTP neighbour](#an-http-neighbour).
-- **The environment.** Every variable the service reads through `gitlab.com/gorib/env` is a field of `Variables`, named as the variable and typed as the read — unless `Boot` fills the seam above the constructor that reads it, so it never runs. The container's reads come from `di_gen.go`, the modules' included; a read anywhere else in `config/`, `domain/` or `cmd/` is a field too. A `Need*` or `Must*` read holds a placeholder that parses as its type: a string names its own key — `bladerunner-host.harness.invalid` — so a call that reaches it says which variable it came from; a number is `0`, a bool `false`, JSON `null`, and a list holds one such element: an empty one would reach the environment as `""`, which comes back as one element that no number parses. A read with a fallback holds that fallback, copied from the call and typed as Go types it — `uint16(8080)` makes the field a `uint16` — and a fallback that names a declaration of its own file is left out. Every read of a variable shares its one field: a single read without a fallback anywhere makes it a placeholder, and reads that disagree on its type stop the run, naming both call sites. `Env` always sets a placeholder, and a fallback only when the `env` hook changed it: the fallback is the container's own answer, and writing it back does not always round-trip — `[]string{}` comes back from the environment as `[""]`.
+- **The HTTP neighbours.** Every seam `github.com/ribora/http/client.NewTransport` builds — declared as `http.RoundTripper` or as a port of the service's own that is one — gets a stand-in, under `app.Neighbours` by the name of what uses it: `NetHttpRoundTripperForServiceSecurityAdapter` is `app.Neighbours.ServiceSecurityAdapter`. See [An HTTP neighbour](#an-http-neighbour).
+- **The environment.** Every variable the service reads through `github.com/ribora/env` is a field of `Variables`, named as the variable and typed as the read — unless `Boot` fills the seam above the constructor that reads it, so it never runs. The container's reads come from `di_gen.go`, the modules' included; a read anywhere else in `config/`, `domain/` or `cmd/` is a field too. A `Need*` or `Must*` read holds a placeholder that parses as its type: a string names its own key — `bladerunner-host.harness.invalid` — so a call that reaches it says which variable it came from; a number is `0`, a bool `false`, JSON `null`, and a list holds one such element: an empty one would reach the environment as `""`, which comes back as one element that no number parses. A read with a fallback holds that fallback, copied from the call and typed as Go types it — `uint16(8080)` makes the field a `uint16` — and a fallback that names a declaration of its own file is left out. Every read of a variable shares its one field: a single read without a fallback anywhere makes it a placeholder, and reads that disagree on its type stop the run, naming both call sites. `Env` always sets a placeholder, and a fallback only when the `env` hook changed it: the fallback is the container's own answer, and writing it back does not always round-trip — `[]string{}` comes back from the environment as `[""]`.
 - **The transports and the clients.** `NewGrpcCommand` and `NewHttpCommand` hand over the handler, interceptor and router lists the daemon itself uses. A handler registers its service in `Start` with `proto.RegisterXServer`, and protoc-gen-go-grpc puts `NewXClient` beside it, so every handler in the module's packages the container imports gets its typed client on `Clients`, one the container registers only under a condition too — where the condition is false, its calls answer `Unimplemented`: the field is `X` without `Service`, prefixed with the package when two packages register a service of one name — `NotificationTemplate`, `DocumentTemplate`. A handler whose `Start` registers nothing the generator finds is reported by name.
 
 No `--with=postgres,elastic`, and there never will be: a flag closes the set, and elastic 7 against elastic 8 is not even a different system, just a different class for the same one.
@@ -69,9 +69,9 @@ func env(v *Variables) {
 }
 ```
 
-**`Custom` is the way out, not a way around.** It is for a key nothing reads through `gitlab.com/gorib/env` — `os.Getenv`, a library of someone else's, a variable the next change starts reading. A key that has a field is refused there at the start of the run, naming the field: two places to set one variable would disagree sooner or later, and the typed one is the one that compiles. When code starts reading a `Custom` key through `env`, the next `make generate` gives it a field and the refusal says to move it.
+**`Custom` is the way out, not a way around.** It is for a key nothing reads through `github.com/ribora/env` — `os.Getenv`, a library of someone else's, a variable the next change starts reading. A key that has a field is refused there at the start of the run, naming the field: two places to set one variable would disagree sooner or later, and the typed one is the one that compiles. When code starts reading a `Custom` key through `env`, the next `make generate` gives it a field and the refusal says to move it.
 
-**Parameters are the caller's, and the harness is a caller.** A [parameter](https://gitlab.com/gorib/di/-/blob/main/README.md#parameters) of a markup function becomes one of `InitAppWith`. `Boot` passes its own `ctx` for the context; anything else is what the service fetches before the container exists, and nothing in the container says how, so `Boot` asks `params` for it. A container with such a parameter and no `params` hook stops the run, which prints the signature to declare. Its results follow `InitAppWith`, and diogen gives each parameter a type of its own, so results in the wrong order do not compile.
+**Parameters are the caller's, and the harness is a caller.** A [parameter](https://github.com/ribora/diogen/-/blob/main/README.md#parameters) of a markup function becomes one of `InitAppWith`. `Boot` passes its own `ctx` for the context; anything else is what the service fetches before the container exists, and nothing in the container says how, so `Boot` asks `params` for it. A container with such a parameter and no `params` hook stops the run, which prints the signature to declare. Its results follow `InitAppWith`, and diogen gives each parameter a type of its own, so results in the wrong order do not compile.
 
 `Variables` is also the answer to "does anything read this": a value set for a variable no field names is set for nothing. A log level for the container's logger is one — `Boot` installs `pry.Recorder()`, so the constructor that reads `LOGLEVEL` never runs.
 
@@ -115,7 +115,7 @@ Three methods, and two optional halves discovered by assertion: `Named` (its nam
 
 ## Postgres
 
-`gitlab.com/gorib/sql/sqltest` works from a DSN, because `gorib/sql` exposes neither `create database` nor migrations. The generated file writes the `sqltest.New(...)` literal and the goose call under it.
+`github.com/ribora/sql/sqltest` works from a DSN, because `ribora/sql` exposes neither `create database` nor migrations. The generated file writes the `sqltest.New(...)` literal and the goose call under it.
 
 **Migration is a function you pass**, not something driven from inside. That keeps goose — or atlas, or tern, or hand-written statements — out of this module's dependency graph, which every service carries.
 
@@ -150,7 +150,7 @@ The container is named and **reused**, not removed: every service in a repositor
 That asymmetry is the whole design. Reuse the container, throw the database away:
 
 ```
-docker rm -f gorib-harness-pg   # to reset the container
+docker rm -f ribora-harness-pg   # to reset the container
 ```
 
 ### Ephemeral database
@@ -185,7 +185,7 @@ Truncation, not a database per scenario, and not a pinned transaction: the scena
 
 The dialect is read off the markup, like everything else, but only where the markup states it: `di.Args{"driver": "mysql", "dsn": env.NeedValue[string]("DB_DSN")}`. The stock `config/service/sql` reads `DB_DRIVER`, which no file the generator reads says, and that has always meant postgres. Any other literal driver stops the run, naming it, and so do two seams of different dialects: the harness fills every seam with the one database.
 
-`waffleMigrate.Up` takes the goose dialect from the handle's driver, so the generated call is the postgres one. `App` carries the database under its dialect's name, `app.Mysql` or `app.Sqlite`: `FailWith`, `Refuse`, `RefuseAfter` and `Heal`. **There is no `RefuseCommit`** in either: MySQL has no deferred constraint at all, and the only thing that fails an SQLite commit on demand is a deferred foreign key, which `sql.NewError` reads as `ErrConflict`, so the case would test the conflict branch instead of a failed commit. Both need `gitlab.com/gorib/sql` v1.16.0 and `gitlab.com/gorib/waffle` v1.25.0 or later.
+`waffleMigrate.Up` takes the goose dialect from the handle's driver, so the generated call is the postgres one. `App` carries the database under its dialect's name, `app.Mysql` or `app.Sqlite`: `FailWith`, `Refuse`, `RefuseAfter` and `Heal`. **There is no `RefuseCommit`** in either: MySQL has no deferred constraint at all, and the only thing that fails an SQLite commit on demand is a deferred foreign key, which `sql.NewError` reads as `ErrConflict`, so the case would test the conflict branch instead of a failed commit. Both need `github.com/ribora/sql` v1.16.0 and `github.com/ribora/waffle` v1.25.0 or later.
 
 ### MySQL
 
@@ -213,7 +213,7 @@ var sqlite = sqltest.NewSqlite(waffleMigrate.Up(orderMigrate.NewMigrations()))
 
 ## Redis
 
-`gitlab.com/gorib/redis/redistest` works from a `host:port`, and the address chain is the postgres one: explicit `Addr`, then `Env` in order, then `Docker`, with the container last so that CI never starts one. `Reset` is `FLUSHDB`; `Migrate` does nothing, because keys carry their own shape.
+`github.com/ribora/redis/redistest` works from a `host:port`, and the address chain is the postgres one: explicit `Addr`, then `Env` in order, then `Docker`, with the container last so that CI never starts one. `Reset` is `FLUSHDB`; `Migrate` does nothing, because keys carry their own shape.
 
 **The container is this run's own, and `Down` removes it** — the opposite of postgres, from the same reasoning. Measured on a laptop:
 
@@ -226,11 +226,11 @@ Postgres is a container that costs thirteen times what its contents cost, so you
 
 Two things follow. The runtime picks the port (`-p 127.0.0.1::6379`, read back with `docker port`) and there is no container name, because a fixed name and a fixed port are exactly how two runs would land in one instance — so `redistest` is parallel-safe by construction, and `Index` matters only for a server that was given rather than started. And `Down` runs `context.WithoutCancel`: a cancelled run is precisely when the container has to go, so teardown must not inherit the cancellation that triggered it.
 
-**The sweep is what keeps a killed run from piling up.** `Down` does not run on Ctrl+C, a test timeout or a cancelled CI job. So `Provision` removes containers carrying the `gorib-harness=redis` label that are over an hour old and report no connections but its own probe. Unlike a postgres database, this needs no mark of its own: docker records the creation time.
+**The sweep is what keeps a killed run from piling up.** `Down` does not run on Ctrl+C, a test timeout or a cancelled CI job. So `Provision` removes containers carrying the `ribora-harness=redis` label that are over an hour old and report no connections but its own probe. Unlike a postgres database, this needs no mark of its own: docker records the creation time.
 
 ## Elasticsearch
 
-`gitlab.com/gorib/elastic/elastictest` goes over HTTP instead of through `elastic.Client`, for one concrete reason: emptying an index and making a seed visible both need `?refresh`, and no client here exposes it.
+`github.com/ribora/elastic/elastictest` goes over HTTP instead of through `elastic.Client`, for one concrete reason: emptying an index and making a seed visible both need `?refresh`, and no client here exposes it.
 
 ```go
 var search = elastictest.New(
@@ -261,10 +261,10 @@ The address chain is the postgres one: explicit `Url`, then `Env` in order, then
 | creating an index | ~0.15 s |
 | emptying or deleting one | ~0.05 s |
 
-A container that costs a hundred times its contents is kept; the indices are what a run throws away. Defaults are `gorib-harness-es` on port 59200, shared by every service in a repository; `Container`, `Port` and `Runtime` change them. Only a started container is waited for, up to two minutes; a given address fails at once.
+A container that costs a hundred times its contents is kept; the indices are what a run throws away. Defaults are `ribora-harness-es` on port 59200, shared by every service in a repository; `Container`, `Port` and `Runtime` change them. Only a started container is waited for, up to two minutes; a given address fails at once.
 
 ```bash
-docker rm -f gorib-harness-es   # to reset the container
+docker rm -f ribora-harness-es   # to reset the container
 ```
 
 ### Ephemeral indices
@@ -320,11 +320,11 @@ the bus — needs the statements to go through: `RefuseCommit(ctx, "invoices")`
 fails only the commit of a transaction that wrote the table. A trigger refuses, so
 the scenario's own connections are refused as well: write the fixtures before the
 step that refuses. The details are in the
-[sql README](https://gitlab.com/gorib/sql/-/blob/main/README.md#8-testing).
+[sql README](https://github.com/ribora/sql/-/blob/main/README.md#8-testing).
 
 `app.Postgres` is the generated `harness.Postgres`: `FailWith`, `Refuse`,
 `RefuseAfter`, `RefuseCommit` and `Heal`, and nothing the suite owns. It needs
-`gitlab.com/gorib/sql` v1.15.1 or later, so a service moves onto it before it
+`github.com/ribora/sql` v1.15.1 or later, so a service moves onto it before it
 regenerates the harness.
 
 The database — `Postgres`, `Mysql` or `Sqlite` — and `Redis` are on `App` where
@@ -348,7 +348,7 @@ The publisher recorder has had the same method all along: `app.Publisher.FailWit
 
 ## Writing a resource
 
-For a client that is not in gorib — your own Kafka wrapper, an in-house system — the harness is three methods next to that client:
+For a client that is not in ribora — your own Kafka wrapper, an in-house system — the harness is three methods next to that client:
 
 ```go
 package kafkatest
@@ -363,13 +363,13 @@ type Admin interface {
 func New(admin Admin, topics ...string) *Kafka
 ```
 
-Where to put it, by number of consumers — with no exception for gorib:
+Where to put it, by number of consumers — with no exception for ribora:
 
 | Consumers | Place |
 |---|---|
 | one service | `tests/internal/harness/kafkatest` |
 | two or more | next to the client: client in `pkg/kafka` → `pkg/kafka/kafkatest` |
-| the client moved into gorib | the harness moves with it |
+| the client moved into ribora | the harness moves with it |
 
 **To let a step fail it,** hand out a wrapped client that reads one switch, set the switch in `FailWith`, and clear it first thing in `Reset`. A resource with that method is a `resource.Fault`, and the `extra` hook puts it on `App`.
 
@@ -473,7 +473,7 @@ The generated `Boot` therefore installs the recording one: whether anything is e
 | `pry.Logger` | `pry.Noop()` | `pry.Recorder()` — levels, messages, fields, errors |
 | `scribus.Consumer` | a recorder you do not query | `scribus.Recorder()` — wiring, plus `Deliver` |
 | an amqp publisher | — | `amqp.NewPublisherRecorder()` — keys and payloads, `FailWith` |
-| `outbox.Sender` | — | `outbox.Recorder()` — subjects and payloads, `FailWith`. Replace this and not the `Store`, so `Enqueue` still writes a row ([details](https://gitlab.com/gorib/waffle/-/blob/main/docs/tools/outbox.md#testing)) |
+| `outbox.Sender` | — | `outbox.Recorder()` — subjects and payloads, `FailWith`. Replace this and not the `Store`, so `Enqueue` still writes a row ([details](https://github.com/ribora/waffle/-/blob/main/docs/tools/outbox.md#testing)) |
 | `grpc.ClientConnInterface` | `grpcClient.Dead(name)` | — |
 
 **`pry.Recorder()` is a driver, not a second logger.** It sits underneath the real logger, so a scenario asserts on records the production code built rather than on a parallel implementation of the same options.
@@ -560,7 +560,7 @@ func neighbours(n *NeighbourOptions) {
 
 `Serve` is a method on `App` of a service that has a gRPC or HTTP transport, and it answers with one `Clients` however many transports the service serves. The typed clients on it are read off the handlers — [above](#what-is-read-off-the-container) — so a handler added by `di.Tag` gets its client on the next `make generate`.
 
-`waffleGrpc.Serve` runs the handlers over `bufconn` and chains the interceptors with **`UnaryChain`, the exact function the daemon uses**. That is the point of it being exported: interceptor order has caused a real production bug (see [tools/grpc](https://gitlab.com/gorib/waffle/-/blob/main/docs/tools/grpc.md)), and a harness that sorted its own copy would be checking its copy of the order rather than the service's.
+`waffleGrpc.Serve` runs the handlers over `bufconn` and chains the interceptors with **`UnaryChain`, the exact function the daemon uses**. That is the point of it being exported: interceptor order has caused a real production bug (see [tools/grpc](https://github.com/ribora/waffle/-/blob/main/docs/tools/grpc.md)), and a harness that sorted its own copy would be checking its copy of the order rather than the service's.
 
 The **lists** come from the container for the same reason — `a.ServerInterceptors()` and its siblings, and the router collection beside them, not the members written out one by one. A registration added to the chain later reaches the daemon and the suite together; written out, it would reach only the daemon, and the scenarios would go on passing against a chain that no longer ships.
 

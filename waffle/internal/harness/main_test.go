@@ -15,9 +15,9 @@ import (
 	"testing"
 	"time"
 
-	"gitlab.com/gorib/env"
-	waffle "gitlab.com/gorib/waffle/container"
-	waffleHttp "gitlab.com/gorib/waffle/tools/http"
+	"github.com/ribora/env"
+	waffle "github.com/ribora/waffle/container"
+	waffleHttp "github.com/ribora/waffle/tools/http"
 )
 
 const grpcContainer = `package diogen
@@ -25,12 +25,12 @@ const grpcContainer = `package diogen
 import (
 	"time"
 
-	env "gitlab.com/gorib/env"
-	grpcClient "gitlab.com/gorib/grpc/client"
-	server "gitlab.com/gorib/grpc/server"
-	pry "gitlab.com/gorib/pry"
-	sql "gitlab.com/gorib/sql"
-	grpcCommand "gitlab.com/gorib/waffle/tools/grpc"
+	env "github.com/ribora/env"
+	grpcClient "github.com/ribora/grpc/client"
+	server "github.com/ribora/grpc/server"
+	pry "github.com/ribora/pry"
+	sql "github.com/ribora/sql"
+	grpcCommand "github.com/ribora/waffle/tools/grpc"
 	contractProto "example.test/api/contract"
 	shopGrpc "example.test/shop/domain/shop/cmd/grpc"
 	baseGrpc "google.golang.org/grpc"
@@ -129,12 +129,12 @@ const grpcClosureContainer = `package diogen
 import (
 	"time"
 
-	env "gitlab.com/gorib/env"
-	grpcClient "gitlab.com/gorib/grpc/client"
-	server "gitlab.com/gorib/grpc/server"
-	pry "gitlab.com/gorib/pry"
-	sql "gitlab.com/gorib/sql"
-	grpcCommand "gitlab.com/gorib/waffle/tools/grpc"
+	env "github.com/ribora/env"
+	grpcClient "github.com/ribora/grpc/client"
+	server "github.com/ribora/grpc/server"
+	pry "github.com/ribora/pry"
+	sql "github.com/ribora/sql"
+	grpcCommand "github.com/ribora/waffle/tools/grpc"
 	contractProto "example.test/api/contract"
 	shopGrpc "example.test/shop/domain/shop/cmd/grpc"
 	baseGrpc "google.golang.org/grpc"
@@ -167,7 +167,7 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 	container.shopThing = replacements.ShopThing
 	container.grpcCommandServiceHandlerAsServiceTag = replacements.GrpcCommandServiceHandlerAsServiceTag
 
-	buildSqlDb := diogenBuild("gitlab.com/gorib/sql.NewDb", func(name string) error {
+	buildSqlDb := diogenBuild("github.com/ribora/sql.NewDb", func(name string) error {
 		if container.sqlDb == nil {
 			s, err := sql.NewDb(env.NeedValue[string]("DB_DRIVER"), env.NeedValue[string]("DB_DSN"))
 			if err != nil {
@@ -178,7 +178,7 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 		return nil
 	})
 
-	buildBaseGrpcClientConnInterfaceForContractProtoContractServiceClient := diogenBuild("gitlab.com/gorib/grpc/client.New", func(name string) error {
+	buildBaseGrpcClientConnInterfaceForContractProtoContractServiceClient := diogenBuild("github.com/ribora/grpc/client.New", func(name string) error {
 		if container.baseGrpcClientConnInterfaceForContractProtoContractServiceClient == nil {
 			s, err := grpcClient.New(env.NeedValue[string]("DUNGEON_HOST"), env.NeedValue[string]("DUNGEON_PORT"))
 			if err != nil {
@@ -229,7 +229,7 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 		return nil
 	})
 
-	buildGrpcGrpcCommand := diogenBuild("gitlab.com/gorib/waffle/tools/grpc.NewGrpcCommand", func(name string) error {
+	buildGrpcGrpcCommand := diogenBuild("github.com/ribora/waffle/tools/grpc.NewGrpcCommand", func(name string) error {
 		if err := diogenNeed(buildGrpcCommandServiceHandlerAsServiceTag, buildServerInterceptorAsMiddlewareTag); err != nil {
 			return err
 		}
@@ -295,8 +295,8 @@ func (s *fillService) Start(server grpc.ServiceRegistrar) {
 const conditionalContainer = `package diogen
 
 import (
-	server "gitlab.com/gorib/grpc/server"
-	grpcCommand "gitlab.com/gorib/waffle/tools/grpc"
+	server "github.com/ribora/grpc/server"
+	grpcCommand "github.com/ribora/waffle/tools/grpc"
 	shopGrpc "example.test/shop/domain/shop/cmd/grpc"
 )
 
@@ -344,7 +344,7 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 		return nil
 	})
 
-	buildGrpcGrpcCommand := diogenBuild("gitlab.com/gorib/waffle/tools/grpc.NewGrpcCommand", func(name string) error {
+	buildGrpcGrpcCommand := diogenBuild("github.com/ribora/waffle/tools/grpc.NewGrpcCommand", func(name string) error {
 		if err := diogenNeed(buildGrpcCommandServiceHandlerAsServiceTag); err != nil {
 			return err
 		}
@@ -368,9 +368,9 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const httpContainer = `package diogen
 
 import (
-	pry "gitlab.com/gorib/pry"
+	pry "github.com/ribora/pry"
 	baseGrpc "google.golang.org/grpc"
-	httpCommand "gitlab.com/gorib/waffle/tools/http"
+	httpCommand "github.com/ribora/waffle/tools/http"
 )
 
 type Replacements struct {
@@ -398,8 +398,8 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const noGlobalContainer = `package diogen
 
 import (
-	pry "gitlab.com/gorib/pry"
-	httpCommand "gitlab.com/gorib/waffle/tools/http"
+	pry "github.com/ribora/pry"
+	httpCommand "github.com/ribora/waffle/tools/http"
 )
 
 type Replacements struct {
@@ -424,8 +424,8 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const singleRouterContainer = `package diogen
 
 import (
-	pry "gitlab.com/gorib/pry"
-	httpCommand "gitlab.com/gorib/waffle/tools/http"
+	pry "github.com/ribora/pry"
+	httpCommand "github.com/ribora/waffle/tools/http"
 )
 
 type Replacements struct {
@@ -450,12 +450,12 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const bothContainer = `package diogen
 
 import (
-	sql "gitlab.com/gorib/sql"
-	pry "gitlab.com/gorib/pry"
-	grpcCommand "gitlab.com/gorib/waffle/tools/grpc"
-	httpCommand "gitlab.com/gorib/waffle/tools/http"
-	server "gitlab.com/gorib/grpc/server"
-	httpServer "gitlab.com/gorib/http/server"
+	sql "github.com/ribora/sql"
+	pry "github.com/ribora/pry"
+	grpcCommand "github.com/ribora/waffle/tools/grpc"
+	httpCommand "github.com/ribora/waffle/tools/http"
+	server "github.com/ribora/grpc/server"
+	httpServer "github.com/ribora/http/server"
 )
 
 type Replacements struct {
@@ -496,9 +496,9 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const twoHttpCommandsContainer = `package diogen
 
 import (
-	pry "gitlab.com/gorib/pry"
-	httpCommand "gitlab.com/gorib/waffle/tools/http"
-	server "gitlab.com/gorib/http/server"
+	pry "github.com/ribora/pry"
+	httpCommand "github.com/ribora/waffle/tools/http"
+	server "github.com/ribora/http/server"
 )
 
 type Replacements struct {
@@ -530,9 +530,9 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const twinHttpCommandsContainer = `package diogen
 
 import (
-	pry "gitlab.com/gorib/pry"
-	httpCommand "gitlab.com/gorib/waffle/tools/http"
-	server "gitlab.com/gorib/http/server"
+	pry "github.com/ribora/pry"
+	httpCommand "github.com/ribora/waffle/tools/http"
+	server "github.com/ribora/http/server"
 )
 
 type Replacements struct {
@@ -562,9 +562,9 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const recorderContainer = `package diogen
 
 import (
-	amqp "gitlab.com/gorib/amqp"
-	pry "gitlab.com/gorib/pry"
-	scribus "gitlab.com/gorib/waffle/tools/scribus"
+	amqp "github.com/ribora/amqp"
+	pry "github.com/ribora/pry"
+	scribus "github.com/ribora/waffle/tools/scribus"
 )
 
 type Replacements struct {
@@ -588,7 +588,7 @@ import (
 )
 
 type Replacements struct {
-	// gitlab.com/gorib/amqp.NewPublisher
+	// github.com/ribora/amqp.NewPublisher
 	Publisher publisher.Publisher
 }
 
@@ -602,8 +602,8 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const neighboursContainer = `package diogen
 
 import (
-	env "gitlab.com/gorib/env"
-	client "gitlab.com/gorib/http/client"
+	env "github.com/ribora/env"
+	client "github.com/ribora/http/client"
 	security "example.test/shop/domain/warehouse/adapter/security"
 	rf "example.test/shop/domain/payment/adapter/rf"
 	service "example.test/shop/domain/warehouse/service"
@@ -611,11 +611,11 @@ import (
 )
 
 type Replacements struct {
-	// gitlab.com/gorib/http/client.NewTransport (NetHttpRoundTripperForServiceSecurityAdapter)
+	// github.com/ribora/http/client.NewTransport (NetHttpRoundTripperForServiceSecurityAdapter)
 	NetHttpRoundTripperForServiceSecurityAdapter netHttp.RoundTripper
 	// example.test/shop/domain/warehouse/adapter/security.NewSigur
 	ServiceSecurityAdapter service.SecurityAdapter
-	// gitlab.com/gorib/http/client.NewTransport
+	// github.com/ribora/http/client.NewTransport
 	RfTransport rf.Transport
 }
 
@@ -674,7 +674,7 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const commandsContainer = `package diogen
 
 import (
-	app "gitlab.com/gorib/waffle/app"
+	app "github.com/ribora/waffle/app"
 )
 
 type Replacements struct{}
@@ -692,10 +692,10 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 const cacheContainer = `package diogen
 
 import (
-	sql "gitlab.com/gorib/sql"
-	redis "gitlab.com/gorib/redis"
-	hilton "gitlab.com/gorib/hilton"
-	pry "gitlab.com/gorib/pry"
+	sql "github.com/ribora/sql"
+	redis "github.com/ribora/redis"
+	hilton "github.com/ribora/hilton"
+	pry "github.com/ribora/pry"
 )
 
 type Replacements struct {
@@ -719,7 +719,7 @@ import (
 
 	di "example.test/shop/config/di"
 	client "example.test/shop/client"
-	pry "gitlab.com/gorib/pry"
+	pry "github.com/ribora/pry"
 )
 
 type Limits struct{}
@@ -991,7 +991,7 @@ func TestCustomTakesWhatHasNoFieldAndRefusesWhatHasOne(t *testing.T) {
 
 func TestAVariableOnlyTheModuleReadsIsAFieldToo(t *testing.T) {
 	module(t, grpcContainer, map[string]string{
-		"domain/shop/adapter/client.go": "package adapter\n\nimport \"gitlab.com/gorib/env\"\n\n" +
+		"domain/shop/adapter/client.go": "package adapter\n\nimport \"github.com/ribora/env\"\n\n" +
 			"var key = env.NeedValue[string](\"SHOP_KEY\")\n\nvar skip = env.NeedValue[string](\"THING_URL\")\n",
 	})
 
@@ -1004,11 +1004,11 @@ func TestAVariableOnlyTheModuleReadsIsAFieldToo(t *testing.T) {
 	}
 }
 
-// An empty list would reach the environment as "", which gitlab.com/gorib/env
+// An empty list would reach the environment as "", which github.com/ribora/env
 // reads back as one element no number parses.
 func TestAListPlaceholderIsOneElementTheEnvPackageReadsBack(t *testing.T) {
 	module(t, grpcContainer, map[string]string{
-		"domain/shop/adapter/lists.go": "package adapter\n\nimport (\n\t\"time\"\n\n\t\"gitlab.com/gorib/env\"\n)\n\n" +
+		"domain/shop/adapter/lists.go": "package adapter\n\nimport (\n\t\"time\"\n\n\t\"github.com/ribora/env\"\n)\n\n" +
 			"var flags = env.NeedArray[bool](\"FLAGS\")\n\nvar backoff, _ = env.MustArray[time.Duration](\"BACKOFF\")\n",
 	})
 
@@ -1022,7 +1022,7 @@ func TestAListPlaceholderIsOneElementTheEnvPackageReadsBack(t *testing.T) {
 
 func TestAFallbackConvertedToATypeIsAFieldOfThatType(t *testing.T) {
 	module(t, grpcContainer, map[string]string{
-		"domain/shop/adapter/fallbacks.go": "package adapter\n\nimport (\n\tclock \"time\"\n\n\t\"gitlab.com/gorib/env\"\n)\n\n" +
+		"domain/shop/adapter/fallbacks.go": "package adapter\n\nimport (\n\tclock \"time\"\n\n\t\"github.com/ribora/env\"\n)\n\n" +
 			"var port = env.Value(\"PORT\", uint16(8080))\n\n" +
 			"var timeout = env.Value(\"TIMEOUT\", clock.Duration(0))\n\n" +
 			"var ratio = env.Value(\"RATIO\", float32(0.5))\n\n" +
@@ -1047,7 +1047,7 @@ func TestAFallbackConvertedToATypeIsAFieldOfThatType(t *testing.T) {
 
 func TestOneReadWithoutAFallbackMakesTheVariableAlwaysSet(t *testing.T) {
 	module(t, grpcContainer, map[string]string{
-		"domain/shop/adapter/required.go": "package adapter\n\nimport (\n\tstdtime \"time\"\n\n\t\"gitlab.com/gorib/env\"\n)\n\n" +
+		"domain/shop/adapter/required.go": "package adapter\n\nimport (\n\tstdtime \"time\"\n\n\t\"github.com/ribora/env\"\n)\n\n" +
 			"var level = env.NeedValue[string](\"LOGLEVEL\")\n\nvar poll = env.NeedValue[stdtime.Duration](\"POLL\")\n",
 	})
 
@@ -1064,7 +1064,7 @@ func TestOneReadWithoutAFallbackMakesTheVariableAlwaysSet(t *testing.T) {
 
 func TestAMustReadHoldsAPlaceholderLikeANeedRead(t *testing.T) {
 	module(t, grpcContainer, map[string]string{
-		"domain/shop/adapter/secret.go": "package adapter\n\nimport \"gitlab.com/gorib/env\"\n\n" +
+		"domain/shop/adapter/secret.go": "package adapter\n\nimport \"github.com/ribora/env\"\n\n" +
 			"var secret, _ = env.MustValue[string](\"SHOP_SECRET\")\n\nvar limits, _ = env.MustJson[map[string]int](\"SHOP_LIMITS\")\n",
 	})
 
@@ -1081,7 +1081,7 @@ func TestAMustReadHoldsAPlaceholderLikeANeedRead(t *testing.T) {
 
 func TestReadsOfOneKeyThatDisagreeOnTheTypeAreRefusedNamingBoth(t *testing.T) {
 	module(t, grpcContainer, map[string]string{
-		"domain/shop/adapter/client.go": "package adapter\n\nimport \"gitlab.com/gorib/env\"\n\nvar url = env.NeedValue[int](\"THING_URL\")\n",
+		"domain/shop/adapter/client.go": "package adapter\n\nimport \"github.com/ribora/env\"\n\nvar url = env.NeedValue[int](\"THING_URL\")\n",
 	})
 
 	err := New().Run(t.Context())
@@ -1106,7 +1106,7 @@ func TestReadsOfOneKeyThatDisagreeOnTheTypeAreRefusedNamingBoth(t *testing.T) {
 
 func TestAKeyOnlyAFilledSeamReadsStaysOutThoughTheMarkupSpellsIt(t *testing.T) {
 	module(t, grpcContainer, map[string]string{
-		"config/di/database.go": "package di\n\nimport \"gitlab.com/gorib/env\"\n\nvar dsn = env.NeedValue[string](\"DB_DSN\")\n",
+		"config/di/database.go": "package di\n\nimport \"github.com/ribora/env\"\n\nvar dsn = env.NeedValue[string](\"DB_DSN\")\n",
 	})
 
 	run(t)

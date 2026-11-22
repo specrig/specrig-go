@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"gitlab.com/gorib/http/client"
-	"gitlab.com/gorib/http/server"
+	"github.com/ribora/http/client"
+	"github.com/ribora/http/server"
 )
 
 type router struct{ renderer *renderer }

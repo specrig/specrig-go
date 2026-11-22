@@ -115,5 +115,5 @@ what the cut is missing instead of an hour inside a half-written suite.
 
 What the container cannot say for the whole suite — a second resource, a value
 every case boots with, `Custom` for a key no code reads through
-`gitlab.com/gorib/env` — goes into hooks in `tests/internal/harness/harness.go`,
+`github.com/ribora/env` — goes into hooks in `tests/internal/harness/harness.go`,
 which is the harness owner's file, not yours.

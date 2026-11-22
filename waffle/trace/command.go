@@ -3,7 +3,7 @@ package trace
 import (
 	"context"
 
-	"gitlab.com/gorib/waffle/app"
+	"github.com/ribora/waffle/app"
 
 	record "github.com/specrig/specrig-go/trace"
 )

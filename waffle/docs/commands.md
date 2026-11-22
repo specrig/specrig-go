@@ -45,10 +45,10 @@ are, and what goes in the one you write, is
 Everything in the generated file comes from the container rather than from a
 flag, because a flag would close a set the container already knows:
 
-- **the systems.** A seam of type `gitlab.com/gorib/sql.Db` means a database —
+- **the systems.** A seam of type `github.com/ribora/sql.Db` means a database —
   mysql or sqlite where the markup gives `sql.NewDb` that driver as a literal,
   postgres otherwise — and the harness gets `sqltest` plus every `domain/*/cmd/migrate`
-  it finds, in name order; a `gitlab.com/gorib/redis.Db` seam means `redistest`.
+  it finds, in name order; a `github.com/ribora/redis.Db` seam means `redistest`.
   Without either —
   an API gateway, a proxy — the set is `resource.New()`, whose `Up`, `Reset` and
   `Down` do nothing.
@@ -66,7 +66,7 @@ flag, because a flag would close a set the container already knows:
   `grpcClient.Dead(...)`, labelled with the clients built on it and the
   variables it reads.
 - **the environment.** A typed field of `Variables` for every variable read
-  through `gitlab.com/gorib/env`, unless `Boot` replaces the constructor that
+  through `github.com/ribora/env`, unless `Boot` replaces the constructor that
   reads it: a placeholder where some read has no fallback, the fallback otherwise.
 
 A handler whose registration it cannot find is reported by name rather than
@@ -137,7 +137,7 @@ interface stays inline, where there is nothing to tell apart:
 ```yaml
 replacements:
   allow:
-    gitlab.com/gorib/sql: [Db]  # leaf
+    github.com/ribora/sql: [Db]  # leaf
 
     example.com/platform/warehouse/domain/warehouse/service:
       - FacilityRepository

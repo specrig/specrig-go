@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	check "github.com/specrig/specrig-go/waffle/replacements"
-	waffle "gitlab.com/gorib/waffle/container"
+	waffle "github.com/ribora/waffle/container"
 )
 
 type tier int

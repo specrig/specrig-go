@@ -5,7 +5,7 @@ package trace
 
 import (
 	record "github.com/specrig/specrig-go/trace"
-	"gitlab.com/gorib/waffle/tools/tap"
+	"github.com/ribora/waffle/tools/tap"
 )
 
 type Record = record.Record

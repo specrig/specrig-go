@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/tools/go/packages"
 
-	"gitlab.com/gorib/waffle/boundaries"
+	"github.com/ribora/waffle/boundaries"
 )
 
 // The container says which pair; the adapter's calls through an interface B's

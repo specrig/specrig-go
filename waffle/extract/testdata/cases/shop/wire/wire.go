@@ -2,8 +2,8 @@
 package wire
 
 import (
-	"gitlab.com/gorib/waffle/tools/outbox"
-	"gitlab.com/gorib/waffle/tools/scribus"
+	"github.com/ribora/waffle/tools/outbox"
+	"github.com/ribora/waffle/tools/scribus"
 )
 
 var Publisher outbox.Publisher

@@ -80,7 +80,7 @@ Three failures are the common ones, and they are all at this step by design:
 | It says | What to do |
 |---|---|
 | a constructor refuses `…harness.invalid` | the placeholder parses as its type but means nothing — a URL without a scheme, a key that is not a key. Give it a real value in the `env` hook |
-| a variable is missing | it is read without `gitlab.com/gorib/env` — `os.Getenv` — so it has no field. Put it in `v.Custom` in the `env` hook |
+| a variable is missing | it is read without `github.com/ribora/env` — `os.Getenv` — so it has no field. Put it in `v.Custom` in the `env` hook |
 | `interface conversion: interface is nil` | a seam the boot needs is neither built nor replaced. The panic names the type |
 
 Green here means the whole graph constructs over a real database. That is the
@@ -312,7 +312,7 @@ with it —
 - `TestReplacementsStayInsideTheList` fails on a seam `specrig.yaml` does not
   grant, naming the field and the interface;
 - `TestDomainsStayBehindTheirAdapters` fails on a cross-domain import or
-  registration the [boundary rule](https://gitlab.com/gorib/waffle/-/blob/main/docs/architectures.md#the-boundary-rule) forbids;
+  registration the [boundary rule](https://github.com/ribora/waffle/-/blob/main/docs/architectures.md#the-boundary-rule) forbids;
 - `TestMigrationsAreIndependent` fails on a domain whose migrations do not apply
   to an empty database on their own, or a version two domains ship differently
   ([why](harness.md#migrations-of-one-domain-do-not-depend-on-anothers)).
@@ -354,6 +354,6 @@ load with no payoff.
 | Every decision on this page, argued | [Component harness](harness.md) |
 | Why the specification comes before the code | [conventions/ai-native](ai-native.md) |
 | The protocol an agent follows against this suite | [cli/agents](https://github.com/specrig/protocol/blob/main/specrig-md.md) |
-| `Replacements`, and what has no entry in it | [di/overview](https://gitlab.com/gorib/waffle/-/blob/main/docs/di/overview.md#testing-with-the-container) |
+| `Replacements`, and what has no entry in it | [di/overview](https://github.com/ribora/waffle/-/blob/main/docs/di/overview.md#testing-with-the-container) |
 | The report and the check behind the permission list | [cli/overview](commands.md#go-tool-specrig-replacements) |
-| The interfaces a resource implements | [reference/interfaces](https://gitlab.com/gorib/waffle/-/blob/main/docs/reference/interfaces.md#resource-package) |
+| The interfaces a resource implements | [reference/interfaces](https://github.com/ribora/waffle/-/blob/main/docs/reference/interfaces.md#resource-package) |

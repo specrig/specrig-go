@@ -18,7 +18,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
-	"gitlab.com/gorib/failure"
+	"github.com/ribora/failure"
 
 	record "github.com/specrig/specrig-go/trace"
 )

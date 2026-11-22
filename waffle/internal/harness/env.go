@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	waffle "gitlab.com/gorib/waffle/container"
+	waffle "github.com/ribora/waffle/container"
 )
 
 // One variable, as a field of the generated Variables. A read with no fallback

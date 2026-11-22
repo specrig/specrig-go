@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"io"
 
-	"gitlab.com/gorib/amqp"
+	"github.com/ribora/amqp"
 
 	record "github.com/specrig/specrig-go/trace"
 )
