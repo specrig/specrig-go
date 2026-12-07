@@ -2,6 +2,7 @@ package trace
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -37,12 +38,13 @@ func HTTP(next http.Handler) http.Handler {
 		if len(body) == 0 && r.URL.RawQuery != "" {
 			body, _ = json.Marshal(r.URL.Query())
 		}
-		out := record.Record{Seq: began, Dir: "in", Kind: "http", Name: name, Request: record.Raw(body), Response: record.Raw(rec.body.Bytes())}
+		answer := rec.decoded()
+		out := record.Record{Seq: began, Dir: "in", Kind: "http", Name: name, Request: record.Raw(body), Response: record.Raw(answer)}
 		if rec.status >= http.StatusBadRequest {
 			out.Error = fmt.Sprintf("HTTP %d", rec.status)
-			var answer struct{ Type string }
-			if json.Unmarshal(rec.body.Bytes(), &answer) == nil && answer.Type != "" {
-				out.Error += " " + answer.Type
+			var refusal struct{ Type string }
+			if json.Unmarshal(answer, &refusal) == nil && refusal.Type != "" {
+				out.Error += " " + refusal.Type
 			}
 		}
 		record.Write(out)
@@ -63,6 +65,21 @@ func (r *response) WriteHeader(status int) {
 func (r *response) Write(b []byte) (int, error) {
 	r.body.Write(b)
 	return r.ResponseWriter.Write(b)
+}
+
+func (r *response) decoded() []byte {
+	if r.Header().Get("Content-Encoding") != "gzip" {
+		return r.body.Bytes()
+	}
+	reader, err := gzip.NewReader(bytes.NewReader(r.body.Bytes()))
+	if err != nil {
+		return r.body.Bytes()
+	}
+	plain, err := io.ReadAll(reader)
+	if err != nil {
+		return r.body.Bytes()
+	}
+	return plain
 }
 
 // A handler that takes the connection over, as a websocket does, reaches it through Unwrap.

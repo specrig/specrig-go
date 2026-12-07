@@ -1,11 +1,38 @@
 package trace
 
 import (
+	"compress/gzip"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 )
+
+func TestACompressedRefusalIsNamedByItsType(t *testing.T) {
+	Enable("shop")
+	server := httptest.NewServer(HTTP(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Encoding", "gzip")
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		gz := gzip.NewWriter(w)
+		_, _ = gz.Write([]byte(`{"code":422,"type":"wrong_captcha"}`))
+		_ = gz.Close()
+	})))
+	t.Cleanup(server.Close)
+
+	response, err := http.Get(server.URL + "/register")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = response.Body.Close()
+
+	got := recorded(t, "in", "GET /register")
+	if got.Error != "HTTP 422 wrong_captcha" {
+		t.Errorf("the refusal is recorded as %q", got.Error)
+	}
+	if string(got.Response) != `{"code":422,"type":"wrong_captcha"}` {
+		t.Errorf("the answer is recorded as %s", got.Response)
+	}
+}
 
 func TestAHandlerTakesItsConnectionOverUnderTheRecord(t *testing.T) {
 	Enable("shop")
