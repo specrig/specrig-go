@@ -317,7 +317,8 @@ workflow that gets abandoned at the first step that does not work.
   specrig-go's `resource`; postgres, mysql and sqlite, redis and elasticsearch are `sql/sqltest`,
   `redis/redistest` and `elastic/elastictest`; the in-process servers are
   `waffle/tools/grpc.Serve`,
-  chaining interceptors with the same `UnaryChain` the daemon uses, and
+  chaining interceptors with the same `UnaryChain` the daemon uses and taking
+  the gRPC command's own server options, and
   `waffle/tools/http.Serve` over the container's own mux and routers; the leaves
   that used to be hand-written per service — a logger, a consumer, a dead
   connection — are `pry.Recorder()`, `scribus.Recorder()` and `grpcClient.Dead()`.

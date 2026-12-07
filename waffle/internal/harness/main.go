@@ -181,6 +181,7 @@ func plan(project *command.Project, own hooks) (map[string]any, found, error) {
 		"GrpcHandlers":     s.Grpc.Handlers,
 		"GrpcInterceptors": s.Grpc.Interceptors,
 		"GrpcStream":       s.Grpc.Stream,
+		"GrpcCommand":      s.Grpc.Command,
 		"Http":             len(s.Http) > 0,
 		"HttpMux":          s.soleHttp().Mux,
 		"HttpGlobal":       s.soleHttp().Global,

@@ -318,6 +318,7 @@ grpc, err := waffleGrpc.Serve(
 a.{{.GrpcHandlers}}(),
 a.{{.GrpcInterceptors}}(),
 {{if .GrpcStream}}a.{{.GrpcStream}}(),{{else}}nil,{{end}}
+{{if .GrpcCommand}}a.{{.GrpcCommand}}().ServerOptions()...,{{end}}
 )
 if err != nil {
 return nil, err

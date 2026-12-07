@@ -26,6 +26,7 @@ import (
 	"time"
 
 	env "github.com/ribora/env"
+	app "github.com/ribora/waffle/app"
 	grpcClient "github.com/ribora/grpc/client"
 	server "github.com/ribora/grpc/server"
 	pry "github.com/ribora/pry"
@@ -57,6 +58,8 @@ type Application struct {
 	grpcCommandServiceHandlerAsServiceTag                            []grpcCommand.ServiceHandler
 	serverInterceptorAsMiddlewareTag                                 []server.Interceptor
 	serverStreamInterceptorAsStreamMiddlewareTag                     []server.StreamInterceptor
+	grpcGrpcCommandAsAppCommand                                      app.Command
+	grpcGrpcCommand                                                  grpcCommand.GrpcCommand
 }
 
 func InitAppWith(replacements Replacements) (*Application, error) {
@@ -117,6 +120,7 @@ func InitAppWith(replacements Replacements) (*Application, error) {
 			container.serverStreamInterceptorAsStreamMiddlewareTag,
 			container.appBaseCommandForGrpcCommandGrpcCommand,
 		)
+		container.grpcGrpcCommandAsAppCommand = s
 		container.grpcGrpcCommand = s
 	}
 	return container, nil
@@ -1361,6 +1365,7 @@ func TestAGrpcServiceGetsATypedClientPerRegisteredHandler(t *testing.T) {
 		"a.GrpcCommandServiceHandlerAsServiceTag()",
 		"a.ServerInterceptorAsMiddlewareTag()",
 		"a.ServerStreamInterceptorAsStreamMiddlewareTag()",
+		"a.GrpcGrpcCommand().ServerOptions()...",
 	)
 	// A member by name means the list was copied, and a tagged registration
 	// added later would reach the daemon and not the suite.

@@ -60,6 +60,7 @@ type wiring struct {
 	Handlers     string
 	Interceptors string
 	Stream       string
+	Command      string
 	Mux          string
 	Global       string
 	Routers      string
@@ -177,7 +178,7 @@ func read(container waffle.Container, importPath string, seams []waffle.Seam) (s
 	}
 
 	fields := containerFields(file)
-	out.Grpc = commandArgs(body, fields, "NewGrpcCommand")
+	out.Grpc = grpcCommand(body, fields)
 	if out.Http, err = httpCommands(body, fields); err != nil {
 		return shape{}, fmt.Errorf("%s: %w", container.File, err)
 	}
@@ -219,7 +220,7 @@ func httpCommands(body *ast.BlockStmt, types map[string]string) ([]webCommand, e
 					web.assign(name, types[name])
 				}
 			}
-			web.Name = commandName(storedIn(block.List[i+1:], local))
+			web.Name = commandName(storedAs(block.List[i+1:], local, types, ""))
 			out = append(out, web)
 		}
 		return true
@@ -256,22 +257,6 @@ func definedBy(stmt ast.Stmt, constructor string) (string, *ast.CallExpr, bool) 
 		return "", nil, false
 	}
 	return local.Name, call, true
-}
-
-func storedIn(stmts []ast.Stmt, local string) string {
-	for _, stmt := range stmts {
-		assign, ok := stmt.(*ast.AssignStmt)
-		if !ok || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
-			continue
-		}
-		if value, ok := assign.Rhs[0].(*ast.Ident); !ok || value.Name != local {
-			continue
-		}
-		if field, ok := waffle.QualifiedBy(assign.Lhs[0], "container"); ok {
-			return field
-		}
-	}
-	return ""
 }
 
 // httpCustomerCommand reads as Customer: the field diogen names after the type
@@ -566,27 +551,50 @@ func structType(file *ast.File, name string) *ast.StructType {
 
 // Read off the daemon's own construction call, so the harness serves what the
 // daemon serves rather than holding a second opinion about it.
-func commandArgs(body *ast.BlockStmt, types map[string]string, constructor string) wiring {
+func grpcCommand(body *ast.BlockStmt, types map[string]string) wiring {
 	var out wiring
 	if body == nil {
 		return out
 	}
 	ast.Inspect(body, func(n ast.Node) bool {
-		call, ok := n.(*ast.CallExpr)
+		block, ok := n.(*ast.BlockStmt)
 		if !ok {
 			return true
 		}
-		if name, ok := waffle.QualifiedBy(call.Fun, ""); !ok || name != constructor {
-			return true
-		}
-		for _, arg := range call.Args {
-			if name, ok := waffle.QualifiedBy(arg, "container"); ok {
-				out.assign(name, types[name])
+		for i, stmt := range block.List {
+			local, call, ok := definedBy(stmt, "NewGrpcCommand")
+			if !ok {
+				continue
 			}
+			for _, arg := range call.Args {
+				if name, ok := waffle.QualifiedBy(arg, "container"); ok {
+					out.assign(name, types[name])
+				}
+			}
+			out.Command = exported(storedAs(block.List[i+1:], local, types, "GrpcCommand"))
+			return false
 		}
-		return false
+		return true
 	})
 	return out
+}
+
+// diogen stores one built value in a field per type it is wired as; an empty
+// kind takes the first.
+func storedAs(stmts []ast.Stmt, local string, types map[string]string, kind string) string {
+	for _, stmt := range stmts {
+		assign, ok := stmt.(*ast.AssignStmt)
+		if !ok || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+			continue
+		}
+		if value, ok := assign.Rhs[0].(*ast.Ident); !ok || value.Name != local {
+			continue
+		}
+		if field, ok := waffle.QualifiedBy(assign.Lhs[0], "container"); ok && (kind == "" || types[field] == kind) {
+			return field
+		}
+	}
+	return ""
 }
 
 // By the field's own type, not by position: every argument here is a bare
