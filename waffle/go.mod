@@ -7,7 +7,7 @@ require (
 	github.com/ribora/env v1.1.0
 	github.com/ribora/failure v1.5.0
 	github.com/ribora/waffle v1.29.0
-	github.com/specrig/specrig-go v0.3.2
+	github.com/specrig/specrig-go v0.3.3
 	golang.org/x/tools v0.52.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261026165753-2ffab32bce7e
 	google.golang.org/grpc v1.84.0
