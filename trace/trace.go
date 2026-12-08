@@ -27,6 +27,7 @@ type Record struct {
 	Request  json.RawMessage
 	Response json.RawMessage
 	Error    string // the refusal by code and failure type
+	Answered string // the status an HTTP input was answered with, when not refused
 	// The goroutine a call was made on, then the one that started it, and on as
 	// far as is known: goroutines started side by side call in no fixed order.
 	Threads []uint64

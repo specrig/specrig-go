@@ -34,6 +34,29 @@ func TestACompressedRefusalIsNamedByItsType(t *testing.T) {
 	}
 }
 
+func TestAnAnswerIsNamedByItsStatus(t *testing.T) {
+	Enable("shop")
+	server := httptest.NewServer(HTTP(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	})))
+	t.Cleanup(server.Close)
+
+	request, err := http.NewRequest(http.MethodDelete, server.URL+"/orders", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = response.Body.Close()
+
+	got := recorded(t, "in", "DELETE /orders")
+	if got.Answered != "HTTP 204" || got.Error != "" {
+		t.Errorf("the answer is recorded as %q, the refusal as %q", got.Answered, got.Error)
+	}
+}
+
 func TestAHandlerTakesItsConnectionOverUnderTheRecord(t *testing.T) {
 	Enable("shop")
 	server := httptest.NewServer(HTTP(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

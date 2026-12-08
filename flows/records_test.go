@@ -26,15 +26,16 @@ func TestATraceComesOutAsTheRecordEveryWriterAgreesOn(t *testing.T) {
 		var runs []struct {
 			Case    string `json:"case"`
 			Records []struct {
-				Seq     int64           `json:"seq"`
-				Dir     string          `json:"dir"`
-				Kind    string          `json:"kind"`
-				Name    string          `json:"name"`
-				Step    string          `json:"step"`
-				Request json.RawMessage `json:"request"`
-				Error   string          `json:"error"`
-				Threads []uint64        `json:"threads"`
-				Round   *int            `json:"round"`
+				Seq      int64           `json:"seq"`
+				Dir      string          `json:"dir"`
+				Kind     string          `json:"kind"`
+				Name     string          `json:"name"`
+				Step     string          `json:"step"`
+				Request  json.RawMessage `json:"request"`
+				Error    string          `json:"error"`
+				Answered string          `json:"answered"`
+				Threads  []uint64        `json:"threads"`
+				Round    *int            `json:"round"`
 			} `json:"records"`
 		}
 		if err := json.Unmarshal(body, &runs); err != nil {
@@ -50,7 +51,7 @@ func TestATraceComesOutAsTheRecordEveryWriterAgreesOn(t *testing.T) {
 			for _, r := range run.Records {
 				rounds = rounds || r.Round != nil
 				records = append(records, trace.Record{Seq: r.Seq, Scenario: title, Feature: feature, Step: r.Step,
-					Dir: r.Dir, Kind: r.Kind, Name: r.Name, Request: r.Request, Error: r.Error, Threads: r.Threads})
+					Dir: r.Dir, Kind: r.Kind, Name: r.Name, Request: r.Request, Error: r.Error, Answered: r.Answered, Threads: r.Threads})
 			}
 		}
 		if rounds {

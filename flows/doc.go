@@ -44,6 +44,7 @@ type Input struct {
 type Branch struct {
 	Sends       []Send              `yaml:"sends,omitempty"`
 	Sent        map[string][]string `yaml:"sent,omitempty"`
+	Answer      string              `yaml:"answered,omitempty"`
 	Refusal     string              `yaml:"refused,omitempty"`
 	Description string              `yaml:"description,omitempty"`
 	Cases       []string            `yaml:"cases"`
@@ -177,8 +178,11 @@ func (i Input) anchor() string { return i.Message }
 
 func (b Branch) anchor(in Input) string {
 	a := in.Message + " -> " + spell(b.Sends)
-	if b.refused() {
+	switch {
+	case b.refused():
 		a += " (refused " + b.Refusal + ")"
+	case b.Answer != "":
+		a += " (answered " + b.Answer + ")"
 	}
 	return a
 }
@@ -188,6 +192,7 @@ func (b Branch) anchor(in Input) string {
 func build(service string, records []trace.Record, cases features) Doc {
 	type key struct {
 		sends   string
+		answer  string
 		refusal string
 	}
 	inputs := map[string]*Input{}
@@ -242,10 +247,10 @@ func build(service string, records []trace.Record, cases features) Doc {
 			}
 			m := message(r.Kind, r.Name)
 			sends := settled(r.Threads, sent[i])
-			k := key{sends: spell(sends), refusal: r.Error}
+			k := key{sends: spell(sends), answer: r.Answered, refusal: r.Error}
 			b := branches[m][k]
 			if b == nil {
-				b = &Branch{Sends: sends, Refusal: k.refusal}
+				b = &Branch{Sends: sends, Answer: k.answer, Refusal: k.refusal}
 				branches[m][k] = b
 				received[b] = &shape{}
 				sentFields[b] = map[string]map[string]bool{}
