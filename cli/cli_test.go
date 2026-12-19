@@ -62,6 +62,10 @@ func runIn(dir string, p Preset, args ...string) ran {
 	return ran{code, stdout.String(), stderr.String()}
 }
 
+func writes(sign string) string {
+	return sign + " specrig.md\n" + sign + " specrig/spec.md\n" + sign + " specrig/redgreen.md\n" + sign + " specrig/audit.md\n"
+}
+
 func reference(t *testing.T) string {
 	line, err := agents.Reference("service")
 	if err != nil {
@@ -161,8 +165,12 @@ func TestALayoutFillingNoClassIsRefused(t *testing.T) {
 func TestAgentsWritesSpecrigMdAndSaysWhetherItChanged(t *testing.T) {
 	dir := service(t, map[string]string{"AGENTS.md": "# AGENTS.md\n\n" + reference(t) + "\n"})
 
-	if got := runIn(dir, preset, "agents"); got.code != 0 || got.stdout != "+ specrig.md\n" {
+	if got := runIn(dir, preset, "agents"); got.code != 0 || got.stdout != writes("+") {
 		t.Fatalf("%+v", got)
+	}
+	spec, _ := os.ReadFile(filepath.Join(dir, "specrig", "spec.md"))
+	if !strings.HasPrefix(string(spec), "## Rule #11 — the specification\n") || !strings.Contains(string(spec), "`.feature` files in `tests/feature/`") {
+		t.Errorf("specrig/spec.md:\n%s", spec)
 	}
 	written, _ := os.ReadFile(filepath.Join(dir, "specrig.md"))
 	for _, want := range []string{
@@ -183,13 +191,13 @@ func TestAgentsWritesSpecrigMdAndSaysWhetherItChanged(t *testing.T) {
 		t.Error("specrig.md leaves a slot")
 	}
 
-	if got := runIn(dir, preset, "agents"); got.code != 0 || got.stdout != "= specrig.md\n" {
+	if got := runIn(dir, preset, "agents"); got.code != 0 || got.stdout != writes("=") {
 		t.Errorf("again: %+v", got)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "specrig.md"), []byte("edited\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if got := runIn(dir, preset, "agents"); got.code != 0 || got.stdout != "~ specrig.md\n" {
+	if got := runIn(dir, preset, "agents"); got.code != 0 || !strings.HasPrefix(got.stdout, "~ specrig.md\n= specrig/spec.md\n") {
 		t.Errorf("after an edit: %+v", got)
 	}
 	if again, _ := os.ReadFile(filepath.Join(dir, "specrig.md")); string(again) != string(written) {
@@ -201,7 +209,7 @@ func TestAgentsFailsWhileAGENTSmdDoesNotBringSpecrigMdInAndWritesItAllTheSame(t 
 	dir := service(t, map[string]string{"AGENTS.md": "ours\n"})
 
 	got := runIn(dir, preset, "agents")
-	if got.code != 1 || got.stdout != "+ specrig.md\n" ||
+	if got.code != 1 || got.stdout != writes("+") ||
 		!strings.HasPrefix(got.stderr, "Error: AGENTS.md does not bring specrig.md in: add the line\n\n"+reference(t)+"\n\n") {
 		t.Errorf("%+v", got)
 	}
@@ -259,7 +267,7 @@ func TestInitLaysTheServiceOutThenTheStacksPart(t *testing.T) {
 	p.Init = func() error { inits++; return nil }
 
 	got := runIn(dir, p, "init")
-	if want := "+ specrig.yaml\n+ AGENTS.md\n+ specrig.md\n+ CLAUDE.md → AGENTS.md\n"; got.code != 0 || got.stdout != want || inits != 1 {
+	if want := "+ specrig.yaml\n+ AGENTS.md\n" + writes("+") + "+ CLAUDE.md → AGENTS.md\n"; got.code != 0 || got.stdout != want || inits != 1 {
 		t.Fatalf("%+v, the stack's part ran %d times", got, inits)
 	}
 	if marker, _ := os.ReadFile(filepath.Join(dir, "specrig.yaml")); string(marker) != "guard: [go, tool, specrig]\n" {
@@ -280,7 +288,7 @@ func TestInitLaysTheServiceOutThenTheStacksPart(t *testing.T) {
 	}
 
 	got = runIn(dir, p, "init")
-	if want := "= specrig.yaml — kept\n= AGENTS.md — kept\n= specrig.md\n"; got.code != 0 || got.stdout != want || inits != 2 {
+	if want := "= specrig.yaml — kept\n= AGENTS.md — kept\n" + writes("="); got.code != 0 || got.stdout != want || inits != 2 {
 		t.Errorf("again: %+v, the stack's part ran %d times", got, inits)
 	}
 
@@ -299,7 +307,7 @@ func TestInitKeepsWhatTheServiceWroteAndSaysWhatIsMissing(t *testing.T) {
 
 	got := runIn(dir, preset, "init")
 	want := "= specrig.yaml — kept; it names no guard: add `guard: [go, tool, specrig]` for the plugin to ask this tool\n" +
-		"~ AGENTS.md: the line that brings specrig.md in, at its end\n+ specrig.md\n"
+		"~ AGENTS.md: the line that brings specrig.md in, at its end\n" + writes("+")
 	if got.code != 0 || got.stdout != want {
 		t.Errorf("%+v", got)
 	}

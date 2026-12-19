@@ -58,7 +58,7 @@ func Preset() cli.Preset {
 			"platform-paths": "`waffle.yaml`, `specrig.yaml`, `tests/internal/`, `go.mod`, `AGENTS.md`",
 			"tasks":          "",
 			"generated": "`tests/surface.yaml` is written by `go tool specrig surface`, `tests/internal/harness/harness_gen.go` " +
-				"by `go generate ./...`, `waffle.md` by `./waffle agents`, `specrig.md` by `go tool specrig agents`, " +
+				"by `go generate ./...`, `waffle.md` by `./waffle agents`, `specrig.md` and `specrig/` by `go tool specrig agents`, " +
 				"and the structure of `tests/flows.yaml` by every whole run of the suite, in any mode, and never by hand; " +
 				"its `description` fields are yours in any mode.",
 			"tool":      "specrig",

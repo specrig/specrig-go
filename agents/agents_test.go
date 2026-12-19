@@ -66,7 +66,7 @@ func TestEveryPartRendersWithEverySlotFilled(t *testing.T) {
 func TestASlotLeftOutIsNamed(t *testing.T) {
 	slots := filled()
 	delete(slots, "binding")
-	if _, err := Render("rule11", slots); err == nil || !strings.Contains(err.Error(), "binding") {
+	if _, err := Render("redgreen", slots); err == nil || !strings.Contains(err.Error(), "binding") {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -84,7 +84,7 @@ func TestAnEmptySlotAloneOnItsLineTakesTheLine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(text, "contradictory | a test where the defect is, then the fix. None of the cycle below |\n| a **spike**") {
+	if !strings.Contains(text, "contradictory | a test where the defect is, then the fix. None of the cycle |\n| a **spike**") {
 		t.Errorf("the task table kept an empty row:\n%s", text)
 	}
 }
@@ -143,6 +143,25 @@ func TestSpecrigMdIsThePartsInTheirOrderAndThenTheStacksOwn(t *testing.T) {
 	}
 	if !strings.HasSuffix(text, "## Running\n\n`make test` runs the suite.\n") || strings.Contains(text, "\n\n\n") {
 		t.Errorf("it ends\n%s", text[len(text)-200:])
+	}
+}
+
+func TestEachStepIsItsPartWholeAndNothingOfTheStacks(t *testing.T) {
+	for _, part := range Steps {
+		text, err := Step(part, filled())
+		if err != nil {
+			t.Fatal(err)
+		}
+		body, err := Render(part, filled())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if text != strings.TrimRight(body, "\n")+"\n" || !strings.HasPrefix(text, "## ") {
+			t.Errorf("%s:\n%s", part, text)
+		}
+	}
+	if _, err := Step("rule11", filled()); err == nil {
+		t.Error("rule11 is no step of its own")
 	}
 }
 

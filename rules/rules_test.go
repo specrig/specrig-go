@@ -54,7 +54,7 @@ func TestRulesAreTheTableWithTheCasesAndTheLayoutsPatterns(t *testing.T) {
 	if spec := got.Modes[0]; spec["allows"] != "`tests/feature/**/*.feature`" {
 		t.Errorf("spec allows %v", spec["allows"])
 	}
-	want := `[{"name":"humans","patterns":["CONTRIBUTING.md"]},{"name":"generated","patterns":["specrig.md","tests/surface.yaml"]},` +
+	want := `[{"name":"humans","patterns":["CONTRIBUTING.md"]},{"name":"generated","patterns":["specrig.md","specrig/","tests/surface.yaml"]},` +
 		`{"name":"platform","patterns":["tests/internal/","specrig.yaml"]},{"name":"cases","patterns":["tests/feature/**/*.feature"]},` +
 		`{"name":"tests","patterns":["tests/"]},{"name":"production","patterns":[]}]`
 	if classes, _ := json.Marshal(doc.Classes); string(classes) != want {

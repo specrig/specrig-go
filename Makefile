@@ -15,18 +15,21 @@ protocol:
 	cp $(PROTOCOL)/fixtures/markers/*.yaml $(COPY)/fixtures/markers/
 	cp $(PROTOCOL)/fixtures/records/* $(COPY)/fixtures/records/
 	cp -R $(PROTOCOL)/fixtures/flows $(COPY)/fixtures/
+	cp -R $(PROTOCOL)/fixtures/cells $(COPY)/fixtures/
 
-# The binaries a project on any stack assembles its flows with, for the release
-# tagged v<version>.
+# The binaries a project on any stack assembles its flows and checks its cells
+# with, for the release tagged v<version>.
 release:
 	rm -rf dist
 	mkdir dist
 	for p in $(PLATFORMS); do \
 		os=$${p%/*}; arch=$${p#*/}; ext=; \
 		if [ $$os = windows ]; then ext=.exe; fi; \
-		GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 GOWORK=off \
-			go build -trimpath -ldflags=-s -o dist/specrig-flows-$$os-$$arch$$ext ./cmd/specrig-flows || exit 1; \
+		for c in specrig-flows specrig-cells; do \
+			GOOS=$$os GOARCH=$$arch CGO_ENABLED=0 GOWORK=off \
+				go build -trimpath -ldflags=-s -o dist/$$c-$$os-$$arch$$ext ./cmd/$$c || exit 1; \
+		done; \
 	done
-	cd dist && shasum -a 256 specrig-flows-* >checksums.txt
+	cd dist && shasum -a 256 specrig-flows-* specrig-cells-* >checksums.txt
 
 .PHONY: test protocol release

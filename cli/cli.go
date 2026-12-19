@@ -299,22 +299,45 @@ func writeSpecrigMd(dir string, p Preset) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	file := filepath.Join(dir, "specrig.md")
+	line, err := write(dir, "specrig.md", body)
+	if err != nil {
+		return "", err
+	}
+	lines := []string{line}
+	for _, part := range agents.Steps {
+		body, err := agents.Step(part, slots)
+		if err != nil {
+			return "", err
+		}
+		line, err := write(dir, "specrig/"+part+".md", body)
+		if err != nil {
+			return "", err
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n"), nil
+}
+
+func write(dir, name, body string) (string, error) {
+	file := filepath.Join(dir, filepath.FromSlash(name))
 	before, err := os.ReadFile(file)
 	existed := err == nil
 	switch {
 	case existed && string(before) == body:
-		return "= specrig.md", nil
+		return "= " + name, nil
 	case !existed && !errors.Is(err, fs.ErrNotExist):
+		return "", err
+	}
+	if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 		return "", err
 	}
 	if err := os.WriteFile(file, []byte(body), 0o644); err != nil {
 		return "", err
 	}
 	if existed {
-		return "~ specrig.md", nil
+		return "~ " + name, nil
 	}
-	return "+ specrig.md", nil
+	return "+ " + name, nil
 }
 
 func listing(paths []string) string {

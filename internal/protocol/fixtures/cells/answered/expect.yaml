@@ -1,0 +1,6 @@
+specrig: cells-fixtures/1
+new: []
+open: []
+questions:
+  - calls POST /payments × the work done and the answer lost
+fails: false

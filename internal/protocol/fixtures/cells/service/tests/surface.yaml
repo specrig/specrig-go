@@ -1,0 +1,6 @@
+specrig: surface/1
+service: shop
+serves:
+  - POST /orders/{id}/payments
+calls:
+  - POST /payments

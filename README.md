@@ -6,13 +6,15 @@ on waffle.
 
 | | what |
 |---|---|
-| [agents](agents) | `specrig.md`, agents/1: the parts every stack shares with a stack's slots filled, the rows of its mode and area tables, and the verdict on whether `AGENTS.md` brings it in |
+| [agents](agents) | `specrig.md` and the steps under `specrig/`, agents/1: the parts every stack shares with a stack's slots filled, the rows of its mode and area tables, and the verdict on whether `AGENTS.md` brings `specrig.md` in |
 | [rules](rules) | rules/1: the modes and classes of the protocol's table, a service's areas with its marker's merged in and checked, and the document a stack's tool prints for the plugin |
-| [cli](cli) | the commands every stack's tool answers — `init`, which lays a service out for specrig; `rules`; and `agents`, which writes `specrig.md` and fails while `AGENTS.md` does not bring it in — with what differs by framework in a `Preset`, an adapter's own commands among it |
+| [cli](cli) | the commands every stack's tool answers — `init`, which lays a service out for specrig; `rules`; and `agents`, which writes `specrig.md` and `specrig/` and fails while `AGENTS.md` does not bring `specrig.md` in — with what differs by framework in a `Preset`, an adapter's own commands among it |
 | [surface](surface) | the `surface/1` record, and the check of a set of them against each other |
 | [trace](trace) | what crossed a service's edge during a run, the records `flows/2` is written from |
 | [flows](flows) | `flows/2`: a suite's record written from its trace, and `index/1`: a project's flows assembled from its services' records |
 | [cmd/specrig-flows](cmd/specrig-flows) | the command that assembles them, for a project on any stack |
+| [cells](cells) | `cells/1`: the model of a feature, filled with the cells of what it touches from the surface, and the check that each cell has an answer |
+| [cmd/specrig-cells](cmd/specrig-cells) | the command that fills and checks it, for a project on any stack |
 | [resource](resource) | the seam between a component test and the external systems it runs against for real |
 | [standin](standin) | the stand-in for a service's HTTP neighbour: it answers what the steps declared, holds or times out a call on request, checks the traffic against the neighbour's OpenAPI document and keeps what was sent |
 | [waffle](waffle) | the adapter for a service built on waffle, the Go framework, in a module of its own: the layout, the default areas and the text of `specrig.md`, the component harness generated from the container, what a test may replace, the surface read off the code, and the trace over ribora's transports |
@@ -71,6 +73,19 @@ go get -tool github.com/specrig/specrig-go/cmd/specrig-flows
 
 and runs `go tool specrig-flows`.
 
+## A feature's model
+
+```bash
+specrig-cells <service> <cells.yaml>
+```
+
+adds to the model of a feature the cells of every operation and event it touches,
+from the service's `tests/surface.yaml`, and fails while a cell has no answer or a
+case it names does not exist, as the protocol's
+[cells.md](https://github.com/specrig/protocol/blob/main/cells.md) says. It is
+released, fetched and taken as a tool the same way as `specrig-flows`, under its own
+name.
+
 ## Development
 
 ```bash
@@ -78,14 +93,14 @@ make test
 ```
 
 runs the packages, and the adapter's, against the copy of the protocol in
-`internal/protocol` — its data embedded, its agents, markers, records and flows
-fixtures read by the tests.
+`internal/protocol` — its data embedded, its agents, markers, records, flows and
+cells fixtures read by the tests.
 
 ```bash
 make release
 ```
 
-builds `specrig-flows` for every platform into `dist/`, with `checksums.txt`; a tag
+builds `specrig-flows` and `specrig-cells` for every platform into `dist/`, with `checksums.txt`; a tag
 `v<version>` pushed does it in CI and attaches them to the release.
 
 ```bash

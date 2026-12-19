@@ -1,0 +1,20 @@
+specrig: cells-fixtures/1
+new:
+  - publishes payments.taken
+open:
+  - an order refunded × a payment for it
+  - calls POST /payments × no answer
+  - calls POST /payments × a refusal
+  - serves POST /orders/{id}/payments × zero or negative
+  - serves POST /orders/{id}/payments × empty or missing
+  - serves POST /orders/{id}/payments × enormous
+  - serves POST /orders/{id}/payments × malformed
+  - serves POST /orders/{id}/payments × unknown or someone else's
+  - serves POST /orders/{id}/payments × two at the same time
+  - calls POST /payments × nonsense
+  - calls POST /payments × stopping between the call and its record
+  - publishes payments.taken × the record saved and the publish failed
+  - publishes payments.taken × published and the record not saved
+questions:
+  - calls POST /payments × the work done and the answer lost
+fails: true

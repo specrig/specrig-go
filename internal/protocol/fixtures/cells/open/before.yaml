@@ -1,0 +1,29 @@
+specrig: cells/1
+service: shop
+feature: A customer pays for an order
+touches:
+  serves:
+    - POST /orders/{id}/payments
+  calls:
+    - POST /payments
+  publishes:
+    - payments.taken
+cells:
+  - cell: serves POST /orders/{id}/payments × the same request again
+    answer: case
+    says: "payments.feature: Paying twice charges the customer once"
+  - cell: an order cancelled × a payment for it
+    answer: case
+    says: "feature/payments.feature: An order that is cancelled takes no payment"
+  - cell: an order refunded × a payment for it
+    answer: case
+    says: "payments.feature: A refunded order takes no payment"
+  - cell: calls POST /payments × the work done and the answer lost
+    answer: question
+    says: The provider charged the card and the answer timed out. Retry, or show the order as unpaid?
+  - cell: calls POST /payments × no answer
+    answer: maybe
+    says: we will see
+  - cell: calls POST /payments × a refusal
+    answer: as
+    says: ""

@@ -37,6 +37,9 @@ go tool specrig init
 + specrig.yaml
 ~ AGENTS.md: the line that brings specrig.md in, at its end
 + specrig.md
++ specrig/spec.md
++ specrig/redgreen.md
++ specrig/audit.md
   + config/diogen/replacements_test.go
   + tests/boot_test.go
   + tests/internal/harness/harness.go

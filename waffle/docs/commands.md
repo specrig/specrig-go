@@ -13,6 +13,9 @@ directory, after `waffle init:service`:
 + specrig.yaml
 ~ AGENTS.md: the line that brings specrig.md in, at its end
 + specrig.md
++ specrig/spec.md
++ specrig/redgreen.md
++ specrig/audit.md
   + config/diogen/replacements_test.go
   + tests/boot_test.go
   + tests/internal/harness/harness.go
@@ -25,10 +28,10 @@ directory, after `waffle init:service`:
 finds the service's rules; without it the plugin checks no edit there. `AGENTS.md`
 gets the line at its end, a stub where there is none, and `CLAUDE.md` a link to it
 where there is none. Then it is `go tool specrig harness`'s first run. No file
-that exists is rewritten but `specrig.md`, so it is safe to run again; one that
-is kept is said to be, with what it lacks.
+that exists is rewritten but `specrig.md` and those under `specrig/`, so it is safe
+to run again; one that is kept is said to be, with what it lacks.
 
-`specrig.md` and `tests/surface.yaml` go stale as the service grows: put
+`specrig.md`, `specrig/` and `tests/surface.yaml` go stale as the service grows: put
 `go tool specrig agents` and `go tool specrig surface` beside `./waffle agents`
 in whatever regenerates the service.
 

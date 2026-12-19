@@ -12,7 +12,10 @@ import (
 	"github.com/specrig/specrig-go/rules"
 )
 
-var parts = []string{"header", "contributing", "short", "rule11", "reference"}
+var parts = []string{"header", "contributing", "short", "rule11", "spec", "redgreen", "audit", "reference"}
+
+// Steps are the parts written each to its own file, specrig/<part>.md.
+var Steps = []string{"spec", "redgreen", "audit"}
 
 var slot = regexp.MustCompile(`\{\{([a-z-]+)\}\}`)
 
@@ -93,6 +96,18 @@ func SpecrigMd(slots map[string]string, own []string) (string, error) {
 		sections = append(sections, strings.TrimRight(text, "\n"))
 	}
 	return strings.Join(append(sections, own...), "\n\n") + "\n", nil
+}
+
+// Step is specrig/<part>.md whole.
+func Step(part string, slots map[string]string) (string, error) {
+	if !slices.Contains(Steps, part) {
+		return "", fmt.Errorf("no step %q (have: %s)", part, strings.Join(Steps, ", "))
+	}
+	text, err := Render(part, slots)
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimRight(text, "\n") + "\n", nil
 }
 
 // Reference is the line that brings specrig.md into AGENTS.md.

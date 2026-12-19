@@ -58,26 +58,32 @@ func TestSpecrigMdHasEverySlotFilledAndNamesNoMakeTarget(t *testing.T) {
 	}
 	dir := service(t, map[string]string{"AGENTS.md": "# AGENTS.md\n\n" + reference + "\n"})
 
-	if code, out, errs := run(t, dir, "agents"); code != 0 || out != "+ specrig.md\n" {
+	if code, out, errs := run(t, dir, "agents"); code != 0 || out != "+ specrig.md\n+ specrig/spec.md\n+ specrig/redgreen.md\n+ specrig/audit.md\n" {
 		t.Fatalf("%d %q %s", code, out, errs)
 	}
-	written, _ := os.ReadFile(filepath.Join(dir, "specrig.md"))
-	for _, want := range []string{
-		"`go tool specrig agents` writes this file with `github.com/specrig/specrig-go/waffle` ",
-		"with `replacements.allow` in `specrig.yaml` read before any of them",
-		"| proto | `api/proto/` | spec, platform | — |",
-		"| steps | `tests/*_test.go` | as the table says | platform |",
-		"`waffle.yaml`, `specrig.yaml`, `tests/internal/`, `AGENTS.md` and `CLAUDE.md`",
-		"#### When the cut does not work, stop",
-		"## Running\n",
+	for file, wants := range map[string][]string{
+		"specrig.md": {
+			"`go tool specrig agents` writes this file with `github.com/specrig/specrig-go/waffle` ",
+			"with `replacements.allow` in `specrig.yaml` read before any of them",
+			"| proto | `api/proto/` | spec, platform | — |",
+			"| steps | `tests/*_test.go` | as the table says | platform |",
+			"`waffle.yaml`, `specrig.yaml`, `tests/internal/`, `AGENTS.md` and `CLAUDE.md`",
+			"## Running\n",
+		},
+		"specrig/redgreen.md": {"#### When the cut does not work, stop"},
+		"specrig/spec.md":     {"`.feature` files in `tests/feature/`, run by godog"},
+		"specrig/audit.md":    {"`go tool specrig agents` writes this file"},
 	} {
-		if !strings.Contains(string(written), want) {
-			t.Errorf("specrig.md lacks %q", want)
+		written, _ := os.ReadFile(filepath.Join(dir, file))
+		for _, want := range wants {
+			if !strings.Contains(string(written), want) {
+				t.Errorf("%s lacks %q", file, want)
+			}
 		}
-	}
-	for _, unwanted := range []string{"{{", "`make "} {
-		if strings.Contains(string(written), unwanted) {
-			t.Errorf("specrig.md holds %q", unwanted)
+		for _, unwanted := range []string{"{{", "`make "} {
+			if strings.Contains(string(written), unwanted) {
+				t.Errorf("%s holds %q", file, unwanted)
+			}
 		}
 	}
 }

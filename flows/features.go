@@ -53,6 +53,15 @@ func readCases(dir string) map[caseKey]parsedCase {
 	return out
 }
 
+// Cases names every case below dir as "<file>: <title>", as readCases keys them.
+func Cases(dir string) map[string]bool {
+	out := map[string]bool{}
+	for k := range readCases(dir) {
+		out[k.file+": "+k.title] = true
+	}
+	return out
+}
+
 func walkFeatures(dir string, each func(rel string, cases []parsedCase)) {
 	_ = filepath.WalkDir(dir, func(p string, e fs.DirEntry, err error) error {
 		if err != nil || e.IsDir() || !strings.HasSuffix(p, ".feature") {
