@@ -291,3 +291,20 @@ approves. **No production code before approval.**
 happened yet.** Hand over what you have, say what is red and why, list what you need
 decided — the open questions first — with what the readers found and the estimate of
 what is left, and wait.
+
+### What the merge request carries
+
+The **specification**, as a diff, and a **link to the ticket** where the delta
+list was argued.
+
+**What the diff must not carry.** Files a reviewer can check without reading
+anything else:
+
+- **the platform's files** — {{platform-files}}. Their presence means the task
+  granted itself the permissions it was working under.
+- **any production file**, outside auto mode. Red-green is a separate hand-over
+  with a diff of its own; production code arriving together with the cases means
+  the code moved before anyone approved what it should do.
+- **`CONTRIBUTING.md`.** It is the file that can switch this rule off, which
+  makes it the most valuable one to edit and the one nobody should find edited
+  here.

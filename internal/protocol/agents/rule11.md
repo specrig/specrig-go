@@ -123,8 +123,8 @@ too — and the other when the mode changes.
 
 | file | what | read in |
 |---|---|---|
-| `specrig/spec.md` | steps 0–2: the model of the {{what}}, the cases and the delta list, the readers, verification and approval | spec, auto |
-| `specrig/redgreen.md` | step 3: the red run and green, changing an approved specification, what the merge request carries | redgreen, auto |
+| `specrig/spec.md` | steps 0–2: the model of the {{what}}, the cases and the delta list, the readers, verification and approval, what the merge request carries | spec, auto |
+| `specrig/redgreen.md` | step 3: the red run and green, changing an approved specification | redgreen, auto |
 | `specrig/audit.md` | an audit of the cases written, and a review of a feature for completeness | when the human asks for one, in any mode |
 
 

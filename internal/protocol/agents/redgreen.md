@@ -70,21 +70,3 @@ judgement.** Two triggers:
   an ordering the transport does not guarantee. State the constraint and stop.
 
 The human decides what changes — the specification, the scope, or the design.
-
-### What the merge request carries
-
-The **specification**, as a diff, and a **link to the ticket** where the delta
-list was argued.
-
-**What the diff must not carry.** Files a reviewer can check without reading
-anything else:
-
-- **the platform's files** — {{platform-files}}. Their presence means the task
-  granted itself the permissions it was working under.
-- **any production file**, outside auto mode. Red-green is a separate hand-over
-  with a diff of its own; production code arriving together with the cases means
-  the code moved before anyone approved what it should do.
-- **`CONTRIBUTING.md`.** It is the file that can switch this rule off, which
-  makes it the most valuable one to edit and the one nobody should find edited
-  here.
-
