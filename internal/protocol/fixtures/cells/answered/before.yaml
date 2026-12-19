@@ -18,8 +18,8 @@ cells:
     answer: as
     says: calls POST /payments × a refusal
   - cell: calls POST /payments × the work done and the answer lost
-    answer: question
-    says: The provider charged the card and the answer timed out. Retry, or show the order as unpaid?
-  - cell: calls POST /payments × stopping between the call and its record
     answer: out
-    says: Reconciliation is the ledger's, the owner said on the ticket.
+    says: A charge with no answer is reconciled by the ledger, the owner said on the ticket.
+  - cell: calls POST /payments × stopping between the call and its record
+    answer: as
+    says: calls POST /payments × the work done and the answer lost

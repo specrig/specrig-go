@@ -94,7 +94,7 @@ func TestRulesPrintTheTableTheLayoutAndTheAreasOnOneLine(t *testing.T) {
 	if err := json.Unmarshal([]byte(got.stdout), &doc); err != nil {
 		t.Fatal(err)
 	}
-	if doc.Specrig != "rules/1" || doc.Modes[0].Allows != "`tests/feature/**/*.feature`" || doc.Classes[2].Name != "platform" ||
+	if doc.Specrig != "rules/1" || doc.Modes[0].Allows != "`tests/feature/**/*.feature`, and the models of the features in `tests/cells/`" || doc.Classes[2].Name != "platform" ||
 		strings.Join(doc.Classes[2].Patterns, " ") != "tests/internal/ specrig.yaml AGENTS.md CLAUDE.md" {
 		t.Errorf("%s", got.stdout)
 	}
@@ -177,7 +177,7 @@ func TestAgentsWritesSpecrigMdAndSaysWhetherItChanged(t *testing.T) {
 		"# specrig.md\n\n",
 		"`go tool specrig agents`",
 		"`example.com/specrig` v0.0.0",
-		"| spec | `tests/feature/**/*.feature` |",
+		"| spec | `tests/feature/**/*.feature`, and the models of the features in `tests/cells/` |",
 		"| gomod | `go.mod`, `go.sum` | platform | redgreen |",
 		"`tests/internal/`, `specrig.yaml`, `AGENTS.md` and `CLAUDE.md`",
 		"## The short version",

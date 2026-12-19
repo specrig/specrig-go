@@ -68,8 +68,8 @@ func TestFixtures(t *testing.T) {
 					t.Errorf("%s:\n got %q\nwant %q", c.what, c.got, c.want)
 				}
 			}
-			if fails := len(r.Open) > 0; fails != want.Fails {
-				t.Errorf("fails: got %v, want %v", fails, want.Fails)
+			if r.Fails() != want.Fails {
+				t.Errorf("fails: got %v, want %v", r.Fails(), want.Fails)
 			}
 			got, err := os.ReadFile(path)
 			if err != nil {
@@ -79,6 +79,34 @@ func TestFixtures(t *testing.T) {
 				t.Errorf("the file as written:\n%s", got)
 			}
 		})
+	}
+}
+
+func TestModelsAreTheYamlFilesOfTestsCells(t *testing.T) {
+	service := t.TempDir()
+	dir := filepath.Join(service, "tests", "cells")
+	for _, name := range []string{"payments.yaml", "orders.yaml", "notes.md", filepath.Join("old", "refunds.yaml")} {
+		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, name), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got, err := Models(service)
+
+	want := []string{filepath.Join(dir, "orders.yaml"), filepath.Join(dir, "payments.yaml")}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("got %q, %v; want %q", got, err, want)
+	}
+}
+
+func TestAServiceWithNoModelsHasNone(t *testing.T) {
+	got, err := Models(t.TempDir())
+
+	if err != nil || got != nil {
+		t.Fatalf("got %q, %v; want none", got, err)
 	}
 }
 

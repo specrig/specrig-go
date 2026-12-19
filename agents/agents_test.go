@@ -91,7 +91,7 @@ func TestAnEmptySlotAloneOnItsLineTakesTheLine(t *testing.T) {
 
 func TestTheModeTableNamesTheCases(t *testing.T) {
 	rows := ModeRows([]string{"tests/feature/**/*.feature"})
-	if !strings.Contains(rows, "| spec | `tests/feature/**/*.feature` |") || strings.Count(rows, "\n") != len(rules.Modes())-1 {
+	if !strings.Contains(rows, "| spec | `tests/feature/**/*.feature`, and the models of the features in `tests/cells/` |") || strings.Count(rows, "\n") != len(rules.Modes())-1 {
 		t.Errorf("rows:\n%s", rows)
 	}
 }

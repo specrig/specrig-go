@@ -76,12 +76,13 @@ and runs `go tool specrig-flows`.
 ## A feature's model
 
 ```bash
-specrig-cells <service> <cells.yaml>
+specrig-cells <service> [<cells.yaml>]
 ```
 
-adds to the model of a feature the cells of every operation and event it touches,
-from the service's `tests/surface.yaml`, and fails while a cell has no answer or a
-case it names does not exist, as the protocol's
+adds to the model of each feature in the service's `tests/cells/`, or to the one
+file named, the cells of every operation and event it touches, from the service's
+`tests/surface.yaml`, and fails while a cell has no answer, a case it names does not
+exist or a question for the owner is open, as the protocol's
 [cells.md](https://github.com/specrig/protocol/blob/main/cells.md) says. It is
 released, fetched and taken as a tool the same way as `specrig-flows`, under its own
 name.

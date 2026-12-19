@@ -27,10 +27,11 @@ requirements ──▶ specification + delta list ──▶ approval ──▶ r
 ```
 
 1. **Requirements in, specification out.** The agent produces an executable
-   specification and a *delta list*: every place the specification says something
-   the source document does not, plus what was deliberately left out of scope.
-2. **Verification, then approval.** A human reads the source document and the
-   delta, and corrects or approves. No production code before approval.
+   specification, the *model* of each feature it changes, and a *delta list*:
+   every place the specification says something the source document does not,
+   plus what was deliberately left out of scope.
+2. **Verification, then approval.** A human reads the source document, the
+   models and the delta, and corrects or approves. No production code before approval.
 3. **Red-green.** The specification is frozen. Steps bound to the real container
    run every case red for its own reason before any behaviour is written; then
    production code until they pass.
@@ -114,6 +115,32 @@ made a guess authoritative.
 The out-of-scope half of the list matters for a specific reason: a reviewer
 comparing two documents reliably catches a wrong answer and reliably misses a
 missing question. Absence has to be stated to be reviewable.
+
+### Why a model of the feature as well
+
+The delta list shows what the specification decided. It cannot show what nobody
+asked: a question neither the document nor the agent raised leaves no line in
+either. Reading the requirements again does not find it either — the eye sees what
+is written.
+
+So the gaps are found by walking, not reading. The model lists what the feature
+touches — its actors, the states of what it changes, its inputs, the neighbours it
+calls and publishes to — and each pairing of one of them with what can go wrong is
+a cell: an order already cancelled and a payment for it, the provider charging the
+card and the answer timing out. Every cell gets an answer: the case that pins it,
+another cell whose answer holds, a fact that makes it impossible, the owner's
+decision that it is out of scope, or a question for the owner. Most cells need no
+case of their own, so the specification stays small and the model stays whole.
+
+The model is committed in `tests/cells/`, one file a feature, beside the cases.
+The cases keep only the answers that are cases; the facts, the decisions and what
+is out of scope would otherwise leave with the ticket, and the next change to the
+feature would ask the owner the same questions — or get different answers.
+`specrig-cells` does the part an agent cannot be trusted with: it adds every cell
+of the operations and events the model names from `tests/surface.yaml`, and fails
+while a cell is unanswered, a case it names is gone or a question is open. Whether
+an answer is right, and whether the model names everything the feature touches,
+is still a reader's to judge.
 
 ### Measurements the rule leans on
 

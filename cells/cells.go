@@ -59,6 +59,27 @@ var Kinds = map[string][]string{
 
 var keys = []string{"serves", "consumes", "calls", "publishes"}
 
+// Dir is where a service keeps the models of its features, one file each.
+var Dir = filepath.Join("tests", "cells")
+
+// Models are the files in the service's Dir, none when it has no Dir.
+func Models(service string) ([]string, error) {
+	entries, err := os.ReadDir(filepath.Join(service, Dir))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, e := range entries {
+		if !e.IsDir() && filepath.Ext(e.Name()) == ".yaml" {
+			files = append(files, filepath.Join(service, Dir, e.Name()))
+		}
+	}
+	return files, nil
+}
+
 type Result struct {
 	Added []string
 	New   []string
@@ -68,6 +89,9 @@ type Result struct {
 	Questions []Note
 	Counts    map[string]int
 }
+
+// Fails is whether the specification is unfinished: a cell open or a question asked.
+func (r Result) Fails() bool { return len(r.Open)+len(r.Questions) > 0 }
 
 type Note struct{ Cell, Text string }
 

@@ -1,5 +1,6 @@
-// Command specrig-cells fills the model of a feature with the cells of what it
-// touches and checks that every cell has an answer, whatever stack the service is on.
+// Command specrig-cells fills the models of a service's features with the cells of
+// what they touch and checks that every cell has an answer, whatever stack the
+// service is on.
 package main
 
 import (
@@ -10,9 +11,10 @@ import (
 	"github.com/specrig/specrig-go/cells"
 )
 
-const usage = `usage: specrig-cells <service> <cells.yaml>
+const usage = `usage: specrig-cells <service> [<cells.yaml>]
 
-cells.yaml is the model of one feature, specrig: cells/1:
+With no file, every .yaml in service/tests/cells/ is checked: the model of one
+feature each, committed with the cases, specrig: cells/1:
 
   specrig: cells/1
   service: shop
@@ -29,9 +31,10 @@ cells.yaml is the model of one feature, specrig: cells/1:
 
 Every cell of an operation or event under touches the file lacks is added to it,
 with no answer, from service/tests/surface.yaml. An entry the surface does not have
-is named as new. It fails on a cell with no answer, a "says" that is empty and a
-case — "<file>: <title>" — that no .feature below service/tests holds; otherwise it
-lists the questions for the owner.`
+is named as new. A cell with no answer, a "says" that is empty and a case —
+"<file>: <title>" — that no .feature below service/tests holds are named as open.
+The questions for the owner are listed. It fails while a cell is open or a
+question is.`
 
 func main() {
 	args := os.Args[1:]
@@ -39,19 +42,41 @@ func main() {
 		fmt.Println(usage)
 		return
 	}
-	if len(args) != 2 || strings.HasPrefix(args[0], "-") || strings.HasPrefix(args[1], "-") {
+	if len(args) < 1 || len(args) > 2 || strings.HasPrefix(args[0], "-") || (len(args) == 2 && strings.HasPrefix(args[1], "-")) {
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
 	}
-	r, err := cells.Check(args[0], args[1])
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
-		os.Exit(1)
+	files := args[1:]
+	if len(files) == 0 {
+		found, err := cells.Models(args[0])
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		if len(found) == 0 {
+			fmt.Printf("no models in %s\n", cells.Dir)
+			return
+		}
+		files = found
 	}
-	os.Exit(report(r, args[1]))
+	code := 0
+	for _, path := range files {
+		r, err := cells.Check(args[0], path)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		if report(r, path, len(files) > 1) {
+			code = 1
+		}
+	}
+	os.Exit(code)
 }
 
-func report(r cells.Result, path string) int {
+func report(r cells.Result, path string, named bool) (fails bool) {
+	if named {
+		fmt.Println(path)
+	}
 	if len(r.Added) > 0 {
 		fmt.Printf("+ %d cells of what the feature touches, with no answer yet, in %s\n", len(r.Added), path)
 	}
@@ -63,20 +88,20 @@ func report(r cells.Result, path string) int {
 		for _, n := range r.Open {
 			fmt.Printf("  %s: %s\n", n.Cell, n.Text)
 		}
-		return 1
+	} else {
+		var counts []string
+		total := 0
+		for _, a := range cells.Answers {
+			total += r.Counts[a]
+			counts = append(counts, fmt.Sprintf("%s %d", a, r.Counts[a]))
+		}
+		fmt.Printf("cells: %d — %s\n", total, strings.Join(counts, ", "))
 	}
-	var counts []string
-	total := 0
-	for _, a := range cells.Answers {
-		total += r.Counts[a]
-		counts = append(counts, fmt.Sprintf("%s %d", a, r.Counts[a]))
-	}
-	fmt.Printf("cells: %d — %s\n", total, strings.Join(counts, ", "))
 	if len(r.Questions) > 0 {
 		fmt.Println("questions for the owner:")
 		for _, n := range r.Questions {
 			fmt.Printf("  %s: %s\n", n.Cell, n.Text)
 		}
 	}
-	return 0
+	return r.Fails()
 }
