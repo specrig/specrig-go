@@ -27,6 +27,17 @@ cells:
   - cell: calls POST /payments × a refusal
     answer: as
     says: ""
+  - cell: an order paid × a payment for it
+    answer: as
+    says: an order closed × a payment for it
+  - cell: an order awaiting payment × paid twice, then cancelled
+    answer: case
+    says:
+      - "payments.feature: Paying twice charges the customer once"
+      - "payments.feature: An order that is <state> takes no payment - the owner, on the ticket"
+  - cell: an order in another currency × a payment for it
+    answer: out
+    says: An order is paid in one currency.
   - cell: serves POST /orders/{id}/payments × zero or negative
     answer: ""
     says: ""

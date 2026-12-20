@@ -138,7 +138,8 @@ is out of scope would otherwise leave with the ticket, and the next change to th
 feature would ask the owner the same questions — or get different answers.
 `specrig-cells` does the part an agent cannot be trusted with: it adds every cell
 of the operations and events the model names from `tests/surface.yaml`, and fails
-while a cell is unanswered, a case it names is gone or a question is open. Whether
+while a cell is unanswered, a case or cell it names is gone, an out of scope does
+not say whose decision it is, or a question is open. Whether
 an answer is right, and whether the model names everything the feature touches,
 is still a reader's to judge.
 

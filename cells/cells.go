@@ -38,7 +38,34 @@ type Touches struct {
 type Cell struct {
 	Cell   string `yaml:"cell"`
 	Answer string `yaml:"answer"`
-	Says   string `yaml:"says"`
+	Says   Says   `yaml:"says"`
+	Whose  string `yaml:"whose"`
+}
+
+// Says is the answer of a cell: one text, or the cases and cells a case or as names.
+type Says []string
+
+func (s *Says) UnmarshalYAML(node *yaml.Node) error {
+	if node.Kind == yaml.SequenceNode {
+		return node.Decode((*[]string)(s))
+	}
+	var one string
+	if err := node.Decode(&one); err != nil {
+		return err
+	}
+	*s = Says{one}
+	return nil
+}
+
+func (s Says) String() string { return strings.Join(s, "; ") }
+
+func (s Says) empty() bool {
+	for _, v := range s {
+		if strings.TrimSpace(v) != "" {
+			return false
+		}
+	}
+	return true
 }
 
 var Answers = []string{"case", "as", "fact", "out", "question"}
@@ -186,7 +213,6 @@ func Check(dir, path string) (Result, error) {
 	cases := flows.Cases(filepath.Join(dir, "tests"))
 	seen := map[string]bool{}
 	for _, c := range file.Cells {
-		says := strings.TrimSpace(c.Says)
 		open := func(text string) { r.Open = append(r.Open, Note{c.Cell, text}) }
 		switch {
 		case strings.TrimSpace(c.Cell) == "":
@@ -197,19 +223,30 @@ func Check(dir, path string) (Result, error) {
 			continue
 		}
 		seen[c.Cell] = true
+		var unheld []string
+		for _, n := range c.Says {
+			n = strings.TrimSpace(n)
+			if c.Answer == "case" && !cases[n] || c.Answer == "as" && (n == c.Cell || !listed[n] && !cases[n]) {
+				unheld = append(unheld, n)
+			}
+		}
 		switch {
 		case c.Answer == "":
 			open("no answer")
 		case !slices.Contains(Answers, c.Answer):
 			open(fmt.Sprintf("%q is no answer (%s)", c.Answer, strings.Join(Answers, ", ")))
-		case says == "":
+		case c.Says.empty():
 			open(c.Answer + " says nothing")
-		case c.Answer == "case" && !cases[says]:
-			open("no case below tests/ is " + says)
+		case c.Answer == "case" && len(unheld) > 0:
+			open("no case below tests/ is " + strings.Join(unheld, "; "))
+		case c.Answer == "as" && len(unheld) > 0:
+			open("no other cell of the file and no case below tests/ is " + strings.Join(unheld, "; "))
+		case c.Answer == "out" && strings.TrimSpace(c.Whose) == "":
+			open("out says not whose it is")
 		default:
 			r.Counts[c.Answer]++
 			if c.Answer == "question" {
-				r.Questions = append(r.Questions, Note{c.Cell, says})
+				r.Questions = append(r.Questions, Note{c.Cell, c.Says.String()})
 			}
 		}
 	}

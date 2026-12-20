@@ -22,4 +22,5 @@ cells:
     says: The provider charged the card and the answer timed out. Retry, or show the order as unpaid?
   - cell: calls POST /payments × stopping between the call and its record
     answer: out
-    says: Reconciliation is the ledger's, the owner said on the ticket.
+    says: Reconciliation is the ledger's.
+    whose: the owner, on the ticket

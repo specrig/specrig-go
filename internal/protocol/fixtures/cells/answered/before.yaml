@@ -8,6 +8,15 @@ cells:
   - cell: an order cancelled × a payment for it
     answer: case
     says: "payments.feature: An order that is <state> takes no payment"
+  - cell: an order paid × a payment for it
+    answer: as
+    says: "payments.feature: An order that is <state> takes no payment"
+  - cell: an order awaiting payment × paid twice, then cancelled
+    answer: case
+    says:
+      - "payments.feature: Paying twice charges the customer once"
+      - "feature/payments.feature: An order that is <state> takes no payment"
+    whose: the owner, on the ticket
   - cell: calls POST /payments × no answer
     answer: as
     says: calls POST /payments × a refusal
@@ -16,10 +25,13 @@ cells:
     says: The provider answers within its timeout or the call is a refusal, per the provider's contract.
   - cell: calls POST /payments × nonsense
     answer: as
-    says: calls POST /payments × a refusal
+    says:
+      - calls POST /payments × a refusal
+      - calls POST /payments × no answer
   - cell: calls POST /payments × the work done and the answer lost
     answer: out
-    says: A charge with no answer is reconciled by the ledger, the owner said on the ticket.
+    says: A charge with no answer is reconciled by the ledger.
+    whose: the owner, on the ticket
   - cell: calls POST /payments × stopping between the call and its record
     answer: as
     says: calls POST /payments × the work done and the answer lost

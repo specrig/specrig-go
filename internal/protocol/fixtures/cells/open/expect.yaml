@@ -5,6 +5,9 @@ open:
   - an order refunded × a payment for it
   - calls POST /payments × no answer
   - calls POST /payments × a refusal
+  - an order paid × a payment for it
+  - an order awaiting payment × paid twice, then cancelled
+  - an order in another currency × a payment for it
   - serves POST /orders/{id}/payments × zero or negative
   - serves POST /orders/{id}/payments × empty or missing
   - serves POST /orders/{id}/payments × enormous
