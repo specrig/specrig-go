@@ -1,6 +1,6 @@
 module github.com/specrig/specrig-go
 
-go 1.25
+go 1.25.0
 
 require (
 	github.com/cucumber/gherkin/go/v42 v42.0.0
@@ -17,5 +17,5 @@ require (
 	github.com/oasdiff/yaml v0.1.1 // indirect
 	github.com/oasdiff/yaml3 v0.0.14 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
-	golang.org/x/text v0.14.0 // indirect
+	golang.org/x/text v0.41.0 // indirect
 )

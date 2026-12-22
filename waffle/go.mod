@@ -6,7 +6,7 @@ require (
 	github.com/ribora/amqp v1.10.0
 	github.com/ribora/env v1.1.0
 	github.com/ribora/failure v1.5.0
-	github.com/ribora/waffle v1.29.0
+	github.com/ribora/waffle v1.29.1
 	github.com/specrig/specrig-go v0.5.1
 	golang.org/x/tools v0.52.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261026165753-2ffab32bce7e
@@ -25,13 +25,13 @@ require (
 	github.com/rabbitmq/amqp091-go v1.16.0 // indirect
 	github.com/ribora/grpc v1.8.0 // indirect
 	github.com/ribora/hilton v1.3.0 // indirect
-	github.com/ribora/http v1.16.0 // indirect
+	github.com/ribora/http v1.17.0 // indirect
 	github.com/ribora/pry v1.5.0 // indirect
 	github.com/ribora/session v1.3.0 // indirect
 	github.com/ribora/whisk v1.5.0 // indirect
 	golang.org/x/mod v0.42.0 // indirect
-	golang.org/x/net v0.61.0 // indirect
-	golang.org/x/sync v0.24.0 // indirect
-	golang.org/x/sys v0.49.0 // indirect
-	golang.org/x/text v0.43.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
+	golang.org/x/sync v0.25.0 // indirect
+	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/text v0.44.0 // indirect
 )
