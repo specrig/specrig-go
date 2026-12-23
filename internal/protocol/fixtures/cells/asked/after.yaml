@@ -1,6 +1,9 @@
 specrig: cells/1
 service: shop
 feature: A customer pays for an order
+model:
+  rules:
+    - An order is charged once, however many times the customer pays.
 touches:
   calls:
     - POST /payments

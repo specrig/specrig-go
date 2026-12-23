@@ -18,7 +18,7 @@ func TestFixtures(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, e := range entries {
-		if !e.IsDir() || e.Name() == "service" {
+		if !e.IsDir() || e.Name() == "service" || e.Name() == "app" || e.Name() == "set" || e.Name() == "page" {
 			continue
 		}
 		t.Run(e.Name(), func(t *testing.T) {
@@ -32,9 +32,14 @@ func TestFixtures(t *testing.T) {
 			}
 			var want struct {
 				Specrig   string   `yaml:"specrig"`
+				Of        string   `yaml:"of"`
+				System    bool     `yaml:"system"`
+				Coverage  string   `yaml:"coverage"`
 				New       []string `yaml:"new"`
+				Dropped   []string `yaml:"dropped"`
 				Open      []string `yaml:"open"`
 				Questions []string `yaml:"questions"`
+				Unagreed  []string `yaml:"unagreed"`
 				Fails     bool     `yaml:"fails"`
 			}
 			if err := yaml.Unmarshal(read("expect.yaml"), &want); err != nil {
@@ -48,7 +53,27 @@ func TestFixtures(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			r, err := Check(filepath.Join(fixtures, "service"), path)
+			service := filepath.Join(fixtures, "service")
+			if want.Of != "" {
+				service = filepath.Join(fixtures, want.Of)
+			}
+			system := ""
+			if want.System {
+				system = filepath.Join(fixtures, "set")
+			}
+			var found []Found
+			if want.Coverage != "" {
+				report := filepath.Join(t.TempDir(), want.Coverage)
+				if err := os.WriteFile(report, read(want.Coverage), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				unrun, err := ReadCoverage(report, service)
+				if err != nil {
+					t.Fatal(err)
+				}
+				found = append(found, Unrun(unrun))
+			}
+			r, err := Check(service, path, system, found...)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -63,7 +88,7 @@ func TestFixtures(t *testing.T) {
 			for _, c := range []struct {
 				what      string
 				got, want []string
-			}{{"new", r.New, want.New}, {"open", cells(r.Open), want.Open}, {"questions", cells(r.Questions), want.Questions}} {
+			}{{"new", r.New, want.New}, {"dropped", cells(r.Dropped), want.Dropped}, {"open", cells(r.Open), want.Open}, {"questions", cells(r.Questions), want.Questions}, {"unagreed", r.Unagreed, want.Unagreed}} {
 				if !slices.Equal(c.got, c.want) && len(c.got)+len(c.want) > 0 {
 					t.Errorf("%s:\n got %q\nwant %q", c.what, c.got, c.want)
 				}
@@ -79,6 +104,72 @@ func TestFixtures(t *testing.T) {
 				t.Errorf("the file as written:\n%s", got)
 			}
 		})
+	}
+}
+
+func TestARuleAgreedToInAnotherModelOfTheServiceIsAgreedTo(t *testing.T) {
+	service := t.TempDir()
+	write := func(name, body string) string {
+		path := filepath.Join(service, "tests", name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	write("feature/refunds.feature", "Feature: Refunds\n\n  Rule: A refund is final\n\n    Scenario: Undone\n      When it is undone\n")
+	write("cells/refunds.yaml", "specrig: cells/1\nservice: shop\nmodel:\n  rules:\n    - rule: \"refunds.feature: A refund is final\"\n      whose: the owner\n")
+	path := write("cells/orders.yaml", "specrig: cells/1\nservice: shop\ncells:\n  - cell: an order refunded × undone\n    answer: case\n    says: \"refunds.feature: Undone\"\n")
+
+	r, err := Check(service, path, "")
+
+	if err != nil || r.Fails() || len(r.Unagreed) > 0 {
+		t.Fatalf("got %+v, %v; want nothing left to agree to", r, err)
+	}
+}
+
+func TestThePageOfRules(t *testing.T) {
+	want, err := os.ReadFile(filepath.Join(fixtures, "page", "rules.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got, totals, err := Rules(filepath.Join(fixtures, "page", "set"))
+
+	if err != nil || string(got) != string(want) {
+		t.Fatalf("%v, the page as written:\n%s", err, got)
+	}
+	if want := (Totals{Services: 3, Rules: 8, Agreed: 4, Decided: 6, Open: 1}); totals != want {
+		t.Fatalf("got %+v, want %+v", totals, want)
+	}
+}
+
+func TestThePageIsWrittenOnlyWhenItChangesAndNeverOverAnothersFile(t *testing.T) {
+	set := filepath.Join(fixtures, "page", "set")
+	page := filepath.Join(t.TempDir(), "docs", "rules.md")
+	for _, want := range []bool{true, false} {
+		if _, changed, err := WriteRules(page, set); err != nil || changed != want {
+			t.Fatalf("got %v, %v; want %v", changed, err, want)
+		}
+	}
+	if err := os.WriteFile(page, []byte("# House rules\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, _, err := WriteRules(page, set)
+
+	if err == nil || !strings.Contains(err.Error(), "not a page specrig-cells wrote") {
+		t.Fatalf("got %v, want a refusal to write over it", err)
+	}
+}
+
+func TestAPageOfNoServiceIsRefused(t *testing.T) {
+	_, _, err := Rules(t.TempDir())
+
+	if err == nil || !strings.Contains(err.Error(), "no service below") {
+		t.Fatalf("got %v, want a refusal saying there is no service", err)
 	}
 }
 
@@ -110,13 +201,26 @@ func TestAServiceWithNoModelsHasNone(t *testing.T) {
 	}
 }
 
+func TestASystemWithNoOtherServiceIsRefused(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "cells.yaml")
+	if err := os.WriteFile(path, []byte("specrig: cells/1\nservice: shop\ncells: []\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := Check(filepath.Join(fixtures, "service"), path, filepath.Join(fixtures, "service"))
+
+	if err == nil || !strings.Contains(err.Error(), "no service but shop") {
+		t.Fatalf("got %v, want a refusal saying there is no other service", err)
+	}
+}
+
 func TestANewerVersionIsRefused(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "cells.yaml")
 	if err := os.WriteFile(path, []byte("specrig: cells/2\ncells: []\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 
-	_, err := Check(filepath.Join(fixtures, "service"), path)
+	_, err := Check(filepath.Join(fixtures, "service"), path, "")
 
 	if err == nil || !strings.Contains(err.Error(), "cells/2") {
 		t.Fatalf("got %v, want a refusal naming cells/2", err)

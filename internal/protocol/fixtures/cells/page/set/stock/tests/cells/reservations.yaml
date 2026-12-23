@@ -1,0 +1,26 @@
+specrig: cells/1
+service: stock
+feature: An order holds its stock
+model:
+  rules:
+    - rule: A reservation lives for an hour
+      whose: the ticket
+touches:
+  serves:
+    - /stock.Stock/Reserve
+  calls:
+    - POST /webhooks
+cells:
+  - cell: serves /stock.Stock/Reserve × the same request again
+    answer: out
+    says: A second reservation of one order is harmless.
+    whose: the owner, 2026-12-21
+  - cell: serves /stock.Stock/Reserve × zero or negative
+    answer: case
+    says: "reservations.feature: A reservation of <count> is refused"
+  - cell: calls POST /webhooks × no answer
+    answer: case
+    says: "reservations.feature: A reservation stands when nobody hears of it"
+  - cell: calls POST /webhooks × a refusal
+    answer: as
+    says: calls POST /webhooks × no answer

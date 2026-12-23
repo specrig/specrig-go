@@ -1,0 +1,11 @@
+specrig: flows/2
+service: stock
+inputs:
+  - message: grpc /stock.Stock/Release
+    branches:
+      - refused: NotFound order_not_found
+        cases:
+          - "release.feature: An order the stock never held is refused"
+      - refused: Unavailable
+        cases:
+          - "release.feature: A lost database releases nothing"

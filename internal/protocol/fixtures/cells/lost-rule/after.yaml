@@ -1,0 +1,19 @@
+specrig: cells/1
+service: shop
+feature: A customer is refunded
+model:
+  rules:
+    - rule: "refunds.feature: No more is refunded than was charged"
+      whose: the owner, 2026-12-20
+    - rule: No more is refunded than was paid.
+      whose: the owner, 2026-12-20
+    - rule: ""
+      whose: the owner, 2026-12-20
+    - rule: A refund is asked for within 30 days.
+      who: the shop's terms
+touches:
+  serves: []
+cells:
+  - cell: an order paid × a refund above its payment
+    answer: case
+    says: "refunds.feature: A refund above the payment is refused"

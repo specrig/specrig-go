@@ -1,5 +1,6 @@
 // Package cells reads the model of a feature, cells/1: it adds the cells of the
-// operations the feature touches and checks that every cell has an answer.
+// operations the feature touches, checks that every cell has an answer and writes
+// the page of rules.
 package cells
 
 import (
@@ -24,15 +25,80 @@ type File struct {
 	Specrig string  `yaml:"specrig"`
 	Service string  `yaml:"service"`
 	Feature string  `yaml:"feature"`
+	Model   Model   `yaml:"model"`
 	Touches Touches `yaml:"touches"`
 	Cells   []Cell  `yaml:"cells"`
 }
 
+type Model struct {
+	Actors     Lines  `yaml:"actors"`
+	States     Lines  `yaml:"states"`
+	Rules      []Rule `yaml:"rules"`
+	Inputs     Lines  `yaml:"inputs"`
+	Neighbours Lines  `yaml:"neighbours"`
+}
+
+// YAML reads a sentence with an unquoted ": " in it as a mapping.
+type Lines []string
+
+func (l *Lines) UnmarshalYAML(node *yaml.Node) error {
+	switch node.Kind {
+	case yaml.SequenceNode:
+		for _, item := range node.Content {
+			if err := l.UnmarshalYAML(item); err != nil {
+				return err
+			}
+		}
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			var says string
+			if err := node.Content[i+1].Decode(&says); err != nil {
+				return err
+			}
+			*l = append(*l, node.Content[i].Value+": "+says)
+		}
+	default:
+		if says := strings.TrimSpace(node.Value); says != "" && node.Tag != "!!null" {
+			*l = append(*l, says)
+		}
+	}
+	return nil
+}
+
+type Rule struct {
+	Rule  string `yaml:"rule"`
+	Whose string `yaml:"whose"`
+}
+
+func (r *Rule) UnmarshalYAML(node *yaml.Node) error {
+	if ruleKeys(node) {
+		type plain Rule
+		return node.Decode((*plain)(r))
+	}
+	var says Lines
+	if err := node.Decode(&says); err != nil {
+		return err
+	}
+	r.Rule = strings.Join(says, "; ")
+	return nil
+}
+
+func ruleKeys(node *yaml.Node) bool {
+	for i := 0; node.Kind == yaml.MappingNode && i < len(node.Content); i += 2 {
+		if node.Content[i].Value == "rule" {
+			return true
+		}
+	}
+	return false
+}
+
 type Touches struct {
+	Pages     []string `yaml:"pages"`
 	Serves    []string `yaml:"serves"`
 	Consumes  []string `yaml:"consumes"`
 	Calls     []string `yaml:"calls"`
 	Publishes []string `yaml:"publishes"`
+	Code      []string `yaml:"code"`
 }
 
 type Cell struct {
@@ -75,8 +141,9 @@ var asked = []string{
 	"unknown or someone else's", "the same request again", "two at the same time",
 }
 
-// Kinds are the cells of an operation or an event, by its key in surface/1.
+// Kinds are the cells of a page, an operation or an event, by its key in touches.
 var Kinds = map[string][]string{
+	"pages":    {"opened by its link", "reloaded or gone back to", "the session over", "changed elsewhere since it opened"},
 	"serves":   asked,
 	"consumes": slices.Concat(asked, []string{"delivered out of order", "naming what does not exist", "failing while it is handled"}),
 	"calls": {"no answer", "a refusal", "nonsense", "the work done and the answer lost",
@@ -84,7 +151,41 @@ var Kinds = map[string][]string{
 	"publishes": {"the record saved and the publish failed", "published and the record not saved"},
 }
 
-var keys = []string{"serves", "consumes", "calls", "publishes"}
+// What an app asks of a backend is asked about as its user meets it.
+var (
+	reads = []string{"still on its way", "nothing in it", "missing a field it may lack", "a refusal", "no answer",
+		"answered after a later one"}
+	changes = []string{"something typed empty or malformed", "pressed again before the answer", "a refusal",
+		"no answer, the work done or not", "the user gone before the answer"}
+)
+
+var keys = []string{"pages", "serves", "consumes", "calls", "publishes"}
+
+func kinds(key, entry string, app bool) []string {
+	switch verb, _, _ := strings.Cut(entry, " "); {
+	case key != "calls" || !app:
+		return Kinds[key]
+	case verb == "GET", verb == "HEAD":
+		return reads
+	default:
+		return changes
+	}
+}
+
+// An app's surface has clients alone, and before it has any code only the model says it is one.
+func (t Touches) ofApp(s surface.Surface) bool {
+	return len(s.Serves)+len(s.Consumes)+len(s.Calls)+len(s.Publishes) == 0 &&
+		(len(s.Clients) > 0 || len(t.Pages) > 0 && len(t.Serves)+len(t.Consumes) == 0)
+}
+
+func requests(s surface.Surface) []string {
+	var out []string
+	for _, of := range s.Clients {
+		out = append(out, of...)
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
+}
 
 // Dir is where a service keeps the models of its features, one file each.
 var Dir = filepath.Join("tests", "cells")
@@ -109,12 +210,16 @@ func Models(service string) ([]string, error) {
 
 type Result struct {
 	Added []string
-	New   []string
-	// Open are the cells left unanswered, with what is wrong with each.
+	// Dropped are the cells a run of the suite added that nothing asks any more.
+	Dropped []Note
+	New     []string
+	// Open are the cells left unanswered and the parts not as the format has them.
 	Open []Note
 	// Questions are the cells answered by a question, with the question.
 	Questions []Note
-	Counts    map[string]int
+	// Unagreed are the rules with no whose; they fail nothing.
+	Unagreed []string
+	Counts   map[string]int
 }
 
 // Fails is whether the specification is unfinished: a cell open or a question asked.
@@ -124,6 +229,8 @@ type Note struct{ Cell, Text string }
 
 func (t Touches) of(key string) []string {
 	switch key {
+	case "pages":
+		return t.Pages
 	case "serves":
 		return t.Serves
 	case "consumes":
@@ -149,22 +256,13 @@ func of(s surface.Surface, key string) []string {
 }
 
 // Check adds the missing cells of touches to the file at path, writing it back
-// when it lacked any, and judges every cell against the service in dir.
-func Check(dir, path string) (Result, error) {
-	body, err := os.ReadFile(path)
+// when it lacked any, and judges every cell against the service in dir. With a
+// system, the root of the services' set, their records add cells too, and so does what
+// was found in the code.
+func Check(dir, path, system string, found ...Found) (Result, error) {
+	file, doc, err := read(path)
 	if err != nil {
 		return Result{}, err
-	}
-	if err := surface.Identify(body, Format); err != nil {
-		return Result{}, fmt.Errorf("%s: %w", path, err)
-	}
-	var doc yaml.Node
-	if err := yaml.Unmarshal(body, &doc); err != nil {
-		return Result{}, fmt.Errorf("%s: %w", path, err)
-	}
-	var file File
-	if err := doc.Decode(&file); err != nil {
-		return Result{}, fmt.Errorf("%s: %w", path, err)
 	}
 
 	var served surface.Surface
@@ -175,6 +273,20 @@ func Check(dir, path string) (Result, error) {
 		return Result{}, err
 	}
 
+	var links []flows.Link
+	if system != "" {
+		if links, err = flows.Disagreements(system, file.Service, file.Touches.Calls); err != nil {
+			return Result{}, err
+		}
+	}
+
+	app := file.Touches.ofApp(served)
+	if app {
+		served.Calls = requests(served)
+	}
+	// Pages are in no record, nor are the requests of an app whose client the stack cannot read.
+	unrecorded := func(key string) bool { return key == "pages" || app && key == "calls" && len(served.Calls) == 0 }
+
 	r := Result{Counts: map[string]int{}}
 	listed := map[string]bool{}
 	for _, c := range file.Cells {
@@ -182,10 +294,10 @@ func Check(dir, path string) (Result, error) {
 	}
 	for _, key := range keys {
 		for _, entry := range file.Touches.of(key) {
-			if !slices.Contains(of(served, key), entry) {
+			if !unrecorded(key) && !slices.Contains(of(served, key), entry) {
 				r.New = append(r.New, key+" "+entry)
 			}
-			for _, kind := range Kinds[key] {
+			for _, kind := range slices.Concat(kinds(key, entry, app), disputed(links, file.Service, key, entry)) {
 				cell := key + " " + entry + " × " + kind
 				if !listed[cell] {
 					listed[cell] = true
@@ -195,14 +307,57 @@ func Check(dir, path string) (Result, error) {
 			}
 		}
 	}
-	if len(r.Added) > 0 {
-		if err := add(&doc, r.Added); err != nil {
+	parts := file.Touches.parts(dir)
+	for _, p := range parts {
+		if p.missing {
+			r.New = append(r.New, "code "+p.entry)
+		}
+	}
+	at := map[string]string{}
+	settled := map[string]string{}
+	if len(found) > 0 {
+		others := map[string]bool{}
+		paths, _ := Models(dir)
+		for _, other := range paths {
+			if f, _, err := read(other); err == nil && other != path {
+				for _, c := range f.Cells {
+					others[c.Cell] = true
+				}
+			}
+		}
+		for _, f := range found {
+			for _, p := range f.Places {
+				cell := p.cell()
+				at[cell] = p.where()
+				if file.Touches.has(parts, p) && !listed[cell] && !others[cell] {
+					listed[cell] = true
+					r.Added = append(r.Added, cell)
+					file.Cells = append(file.Cells, Cell{Cell: cell})
+				}
+			}
+			for _, c := range file.Cells {
+				if strings.HasPrefix(c.Cell, f.kind) && !f.asks(c.Cell) {
+					settled[c.Cell] = ofCode[f.kind].settled
+				}
+			}
+		}
+		file.Cells = slices.DeleteFunc(file.Cells, func(c Cell) bool {
+			if settled[c.Cell] == "" || !c.fallsWithItsCode() {
+				return false
+			}
+			r.Dropped = append(r.Dropped, Note{c.Cell, strings.TrimSpace(c.Answer+" "+c.Says.String()) + " — " + settled[c.Cell]})
+			return true
+		})
+	}
+	if len(r.Added)+len(r.Dropped) > 0 {
+		if err := add(doc, r.Added); err != nil {
 			return Result{}, fmt.Errorf("%s: %w", path, err)
 		}
+		drop(doc, r.Dropped)
 		var out bytes.Buffer
 		enc := yaml.NewEncoder(&out)
 		enc.SetIndent(2)
-		if err := enc.Encode(&doc); err != nil {
+		if err := enc.Encode(doc); err != nil {
 			return Result{}, err
 		}
 		if err := os.WriteFile(path, out.Bytes(), 0o644); err != nil {
@@ -210,10 +365,26 @@ func Check(dir, path string) (Result, error) {
 		}
 	}
 
+	r.Open = unknownKeys(doc.Content[0])
+	if served.Service != "" && file.Service != served.Service {
+		r.Open = append(r.Open, Note{"service", fmt.Sprintf("the model is of %q, the surface of %q", file.Service, served.Service)})
+	}
+	if app && len(file.Touches.Pages) == 0 {
+		r.Open = append(r.Open, Note{"touches", "no page of the app is named under pages"})
+	}
+	var open []Note
+	open, r.Unagreed = file.judgeRules(flows.Features(filepath.Join(dir, "tests")), siblings(dir))
+	r.Open = append(r.Open, open...)
 	cases := flows.Cases(filepath.Join(dir, "tests"))
+	by := file.byName()
 	seen := map[string]bool{}
 	for _, c := range file.Cells {
-		open := func(text string) { r.Open = append(r.Open, Note{c.Cell, text}) }
+		open := func(text string) {
+			if where := at[c.Cell]; where != "" {
+				text += ", " + where
+			}
+			r.Open = append(r.Open, Note{c.Cell, text})
+		}
 		switch {
 		case strings.TrimSpace(c.Cell) == "":
 			open("a cell with no name")
@@ -230,6 +401,7 @@ func Check(dir, path string) (Result, error) {
 				unheld = append(unheld, n)
 			}
 		}
+		_, loop := finalAnswers(by, c, nil)
 		switch {
 		case c.Answer == "":
 			open("no answer")
@@ -241,8 +413,14 @@ func Check(dir, path string) (Result, error) {
 			open("no case below tests/ is " + strings.Join(unheld, "; "))
 		case c.Answer == "as" && len(unheld) > 0:
 			open("no other cell of the file and no case below tests/ is " + strings.Join(unheld, "; "))
+		case loop != nil:
+			open("ends in no answer: " + strings.Join(loop, " → "))
 		case c.Answer == "out" && strings.TrimSpace(c.Whose) == "":
 			open("out says not whose it is")
+		case c.Answer == "case" && at[c.Cell] != "":
+			open(ofCode[kindOf(c.Cell)].missed)
+		case settled[c.Cell] != "":
+			open(settled[c.Cell] + ": does the answer still hold?")
 		default:
 			r.Counts[c.Answer]++
 			if c.Answer == "question" {
@@ -251,6 +429,243 @@ func Check(dir, path string) (Result, error) {
 		}
 	}
 	return r, nil
+}
+
+func read(path string) (File, *yaml.Node, error) {
+	var file File
+	body, err := os.ReadFile(path)
+	if err != nil {
+		return file, nil, err
+	}
+	if err := surface.Identify(body, Format); err != nil {
+		return file, nil, fmt.Errorf("%s: %w", path, err)
+	}
+	var doc yaml.Node
+	if err := yaml.Unmarshal(body, &doc); err != nil {
+		return file, nil, fmt.Errorf("%s: %w", path, err)
+	}
+	if err := doc.Decode(&file); err != nil {
+		return file, nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return file, &doc, nil
+}
+
+func unknownKeys(root *yaml.Node) []Note {
+	var out []Note
+	look := func(of string, node *yaml.Node, known ...string) {
+		if node.Kind != yaml.MappingNode {
+			return
+		}
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			if key := node.Content[i].Value; !slices.Contains(known, key) {
+				out = append(out, Note{of, fmt.Sprintf("%s has no key %q", Format, key)})
+			}
+		}
+	}
+	look("the file", root, "specrig", "service", "feature", "model", "touches", "cells")
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		switch value := root.Content[i+1]; root.Content[i].Value {
+		case "model":
+			look("model", value, "actors", "states", "rules", "inputs", "neighbours")
+			for j := 0; j+1 < len(value.Content); j += 2 {
+				for _, item := range value.Content[j+1].Content {
+					if value.Content[j].Value == "rules" && ruleKeys(item) {
+						look("model", item, "rule", "whose")
+					}
+				}
+			}
+		case "touches":
+			look("touches", value, append(slices.Clone(keys), "code")...)
+		case "cells":
+			for _, c := range value.Content {
+				var named Cell
+				_ = c.Decode(&named)
+				look(named.Cell, c, "cell", "answer", "says", "whose")
+			}
+		}
+	}
+	return out
+}
+
+const (
+	codeCell  = "code "
+	breakCell = "break "
+	bareCell  = "bare "
+)
+
+// ofCode is what is said of the cells a run of the suite adds, by what their names begin with.
+var ofCode = map[string]struct{ missed, settled string }{
+	codeCell:  {"the case does not run it", "the cases run it now, or the code is gone"},
+	breakCell: {"the case does not notice it", "a case notices it now, or the condition is gone"},
+	bareCell:  {"the app still breaks without it", "the app does without it now, or no case is answered with it"},
+}
+
+func kindOf(cell string) string {
+	for kind := range ofCode {
+		if strings.HasPrefix(cell, kind) {
+			return kind
+		}
+	}
+	return ""
+}
+
+// Found is what a run of the suite left for the models to ask about.
+type Found struct {
+	Places []Place
+	kind   string
+	asks   func(cell string) bool // whether a cell of its kind is still to be asked
+}
+
+// An answer someone gave outlives the code it was given for, until they say so.
+func (c Cell) fallsWithItsCode() bool {
+	return c.Answer == "case" || strings.TrimSpace(c.Whose) == "" && c.Answer != "out" && c.Answer != "question"
+}
+
+func (f File) byName() map[string]Cell {
+	by := map[string]Cell{}
+	for _, c := range f.Cells {
+		by[c.Cell] = c
+	}
+	return by
+}
+
+func finalAnswers(by map[string]Cell, c Cell, path []string) (out []Cell, loop []string) {
+	if c.Answer != "as" {
+		return []Cell{c}, nil
+	}
+	path = append(path, c.Cell)
+	for _, n := range c.Says {
+		n = strings.TrimSpace(n)
+		next, listed := by[n]
+		if i := slices.Index(path, n); i >= 0 {
+			return nil, append(slices.Clone(path[i:]), n)
+		}
+		if !listed {
+			out = append(out, Cell{Cell: c.Cell, Answer: "case", Says: Says{n}})
+			continue
+		}
+		more, loop := finalAnswers(by, next, path)
+		if loop != nil {
+			return nil, loop
+		}
+		out = append(out, more...)
+	}
+	return out, nil
+}
+
+func (f File) ownFeatures(all []flows.Feature) []flows.Feature {
+	var says []string
+	for _, r := range f.Model.Rules {
+		says = append(says, r.Rule)
+	}
+	for _, c := range f.Cells {
+		if c.Answer == "case" || c.Answer == "as" {
+			says = append(says, c.Says...)
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(all), func(of flows.Feature) bool {
+		return !slices.ContainsFunc(says, func(s string) bool {
+			file, _, ok := named(s)
+			return ok && in(of, file)
+		})
+	})
+}
+
+func named(says string) (file, title string, ok bool) {
+	file, title, ok = strings.Cut(strings.TrimSpace(says), ".feature: ")
+	return file + ".feature", title, ok
+}
+
+func in(f flows.Feature, file string) bool {
+	return f.File == file || strings.HasSuffix(f.File, "/"+file)
+}
+
+func holds(features []flows.Feature, file, title string) bool {
+	return slices.ContainsFunc(features, func(f flows.Feature) bool { return in(f, file) && slices.Contains(f.Rules, title) })
+}
+
+// A Rule may be agreed to in one model and stand in a file another names too.
+func siblings(dir string) []File {
+	var out []File
+	paths, _ := Models(dir)
+	for _, path := range paths {
+		if f, _, err := read(path); err == nil {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+func agreed(models []File, f flows.Feature, title string) (whose string) {
+	for _, m := range models {
+		for _, r := range m.Model.Rules {
+			if file, t, ok := named(r.Rule); ok && t == title && in(f, file) && strings.TrimSpace(r.Whose) != "" {
+				return r.Whose
+			}
+		}
+	}
+	return ""
+}
+
+func (f File) judgeRules(features []flows.Feature, siblings []File) (open []Note, unagreed []string) {
+	own := f.ownFeatures(features)
+	bare := func(s string) string { return strings.ToLower(strings.TrimRight(strings.TrimSpace(s), ".")) }
+	for _, r := range f.Model.Rules {
+		file, title, names := named(r.Rule)
+		repeated := ""
+		for _, of := range own {
+			for _, t := range of.Rules {
+				if !names && bare(t) == bare(r.Rule) {
+					repeated = of.File + ": " + t
+				}
+			}
+		}
+		switch {
+		case strings.TrimSpace(r.Rule) == "":
+			open = append(open, Note{"model", "a rule that says nothing"})
+		case names && !holds(features, file, title):
+			open = append(open, Note{"model", "no Rule with a case below tests/ is " + r.Rule})
+		case repeated != "":
+			open = append(open, Note{"model", fmt.Sprintf("the cases have the rule already: name it, %q", repeated)})
+		case !names && strings.TrimSpace(r.Whose) == "":
+			unagreed = append(unagreed, r.Rule)
+		}
+	}
+	stated := false
+	for _, of := range own {
+		for _, t := range of.Rules {
+			stated = true
+			if agreed(append(siblings, f), of, t) == "" {
+				unagreed = append(unagreed, of.File+": "+t)
+			}
+		}
+	}
+	if len(f.Model.Rules) == 0 && !stated {
+		open = append(open, Note{"model", "no rule of the feature is written"})
+	}
+	return open, unagreed
+}
+
+// disputed are the kinds an entry has from the refusals this service's cases and
+// another's disagree on.
+func disputed(links []flows.Link, service, key, entry string) []string {
+	var kinds []string
+	for _, l := range links {
+		if !surface.Takes(l.Message, entry) {
+			continue
+		}
+		switch {
+		case key == "calls" && l.From == service:
+			for _, refusal := range l.NeverMet {
+				kinds = append(kinds, "a refusal: "+refusal)
+			}
+		case key == "serves" && l.To == service:
+			for _, refusal := range l.NeverGiven {
+				kinds = append(kinds, l.From+" expects "+refusal)
+			}
+		}
+	}
+	return kinds
 }
 
 // add appends a cell with no answer for each name to the cells of doc, keeping
@@ -283,4 +698,19 @@ func add(doc *yaml.Node, names []string) error {
 		}})
 	}
 	return nil
+}
+
+func drop(doc *yaml.Node, cells []Note) {
+	root := doc.Content[0]
+	for i := 0; i+1 < len(root.Content); i += 2 {
+		if root.Content[i].Value != "cells" {
+			continue
+		}
+		list := root.Content[i+1]
+		list.Content = slices.DeleteFunc(list.Content, func(node *yaml.Node) bool {
+			var c Cell
+			_ = node.Decode(&c)
+			return slices.ContainsFunc(cells, func(n Note) bool { return n.Cell == c.Cell })
+		})
+	}
 }

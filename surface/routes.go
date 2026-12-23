@@ -30,6 +30,13 @@ func routeMatches(route, request string) bool {
 	return len(rs) == len(qs)
 }
 
+// Takes is whether message, as a record names it, is the entry of a surface: a gRPC
+// method or an event by its name, an HTTP request by a route that takes it.
+func Takes(message, entry string) bool {
+	kind, name, _ := strings.Cut(message, " ")
+	return name == entry || kind == "http" && known(entry) && routeMatches(name, entry)
+}
+
 // A path without a leading slash goes onto the client's base URL whole, path
 // included, and that URL is configuration: where it lands cannot be told.
 func known(request string) bool {

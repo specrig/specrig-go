@@ -10,7 +10,7 @@ A flow is what happens after one way in: the route, command or message from outs
 | `tests/flows.yaml` | the component suite: every input a case sent, and what the service sent on | `harness.Main`, after every whole run of the suite |
 | an index and one page per input, beside it | the two above, for every service below a root | `specrig-flows` |
 
-Each is an artifact, like `AGENTS.md`: whatever has its source rewrites it, and nothing compares it on the way. A stale one is a diff, so CI runs `make generate` and `make test` — and, in a monorepo, `specrig-flows` — then `git diff --exit-code`.
+Each is an artifact, like `AGENTS.md`: whatever has its source rewrites it, and nothing compares it on the way. A stale one is a diff, so CI runs `make generate` and `make test` — and, in a monorepo, `specrig-flows` — then `git diff --exit-code`, among [what else is worth running there](../../README.md#in-ci).
 
 The records are specrig's format, which a web app's harness writes too. Each says so first, as an OpenAPI document does under `openapi:` — `specrig: surface/1`, `specrig: flows/2` — and what a record cannot learn from the code goes into `specrig.yaml` beside it, which exists only where there is something to declare.
 
@@ -91,8 +91,6 @@ The file lists every input, and under each its **branches**: the cases that, hav
 
 A branch also records the fields of what it sent, by message, under `sent`. The input records under `needs`, by message it sends, the fields that split its answered branches exactly: carried in every case of the branches sending the message, in no case of the others. Anything weaker is the fixtures' habits — a `comment` most cases fill, a unit most cases name while a promo is redeemed in one of them — and would make a need of it. A refusal is left out, since any body can be refused. Values are never compared: two suites' fixtures share field names through the contract, not values.
 
-`description` fields are the only thing written by hand. They are kept by anchor across rewrites; one whose input or branch is gone moves to `orphaned` and returns when its anchor does, so a failing run loses none. While `orphaned` holds anything the run fails, until somebody deletes it or moves it.
-
 ## The project's flows
 
 ```
@@ -105,4 +103,5 @@ reads the records of every service below `root`, whatever its stack, as one syst
 
 - **A party outside waffle.** A service with no records is not in the set: an RPC only it calls is "served, nobody calls", and an HTTP request to it leaves the system — both true of the records, which is all the check reads. A link is never declared by hand, in config or in code — a declared link is one more thing to forget — except a client's host the set cannot tell, above, which the check fails without.
 - **Outgoing HTTP through a transport of the adapter's own.** A request is traced where the harness stands in for its neighbour, which takes the transport from the container ([An HTTP neighbour](harness.md#an-http-neighbour)); a client that builds its own transport is seen only where the code's record names its requests.
-- **Paths no case takes.** A branch in the code that no case reaches is in neither record. Coverage of the suite over the production packages is the tool for that.
+- **Requests of a library in the code's record.** An SDK or a bare `net/http` over the container's transport is traced like any client, so `flows.yaml` has what the cases make it send; `surface.yaml` knows only `github.com/ribora/http/client`, and a request of such a library no case sends is in neither.
+- **Paths no case takes.** A branch in the code that no case reaches is in neither record. `specrig-cells --coverage` asks about it, from [the suite's coverage](https://github.com/specrig/protocol/blob/main/cells.md#the-code-no-case-ran), and `specrig-cells --breaks` about [a condition the cases run and do not check](https://github.com/specrig/protocol/blob/main/cells.md#the-breaks-no-case-noticed).

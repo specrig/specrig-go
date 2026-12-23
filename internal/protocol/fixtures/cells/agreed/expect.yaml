@@ -1,0 +1,7 @@
+specrig: cells-fixtures/1
+new: []
+open: []
+questions: []
+unagreed:
+  - A refund goes back to the card it came from.
+fails: false

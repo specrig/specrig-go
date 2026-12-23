@@ -23,8 +23,8 @@ type features struct {
 // Reads every .feature below dir; file names are kept relative to dir.
 func readFeatures(dir string) features {
 	f := features{dir: dir, comments: map[caseKey]string{}, files: map[string][]string{}}
-	walkFeatures(dir, func(rel string, cases []parsedCase) {
-		for _, c := range cases {
+	walkFeatures(dir, func(rel, body string) {
+		for _, c := range parseFeature(body) {
 			title := spelled(c.title)
 			if _, seen := f.comments[caseKey{rel, title}]; !seen {
 				f.files[title] = append(f.files[title], rel)
@@ -39,8 +39,8 @@ func readFeatures(dir string) features {
 // path: a stack's suite names the file from its own directory.
 func readCases(dir string) map[caseKey]parsedCase {
 	out := map[caseKey]parsedCase{}
-	walkFeatures(dir, func(rel string, cases []parsedCase) {
-		parts := strings.Split(rel, "/")
+	walkFeatures(dir, func(rel, body string) {
+		cases, parts := parseFeature(body), strings.Split(rel, "/")
 		for i := range parts {
 			for _, c := range cases {
 				// The Go writer reads a title back from its go test name, where _ stood for a space.
@@ -62,7 +62,34 @@ func Cases(dir string) map[string]bool {
 	return out
 }
 
-func walkFeatures(dir string, each func(rel string, cases []parsedCase)) {
+type Feature struct {
+	File  string // below the directory read
+	Title string
+	Rules []string // those with a case
+}
+
+func Features(dir string) []Feature {
+	var out []Feature
+	walkFeatures(dir, func(rel, body string) {
+		f := Feature{File: rel}
+		dialect := dialectOf(body)
+		for raw := range strings.SplitSeq(body, "\n") {
+			if line := strings.TrimSpace(raw); titled(line, dialect.FeatureKeywords()) {
+				f.Title = titleOf(line)
+				break
+			}
+		}
+		for _, c := range parseFeature(body) {
+			if c.rule != nil && !slices.Contains(f.Rules, c.rule.title) {
+				f.Rules = append(f.Rules, c.rule.title)
+			}
+		}
+		out = append(out, f)
+	})
+	return out
+}
+
+func walkFeatures(dir string, each func(rel, body string)) {
 	_ = filepath.WalkDir(dir, func(p string, e fs.DirEntry, err error) error {
 		if err != nil || e.IsDir() || !strings.HasSuffix(p, ".feature") {
 			return nil
@@ -72,7 +99,7 @@ func walkFeatures(dir string, each func(rel string, cases []parsedCase)) {
 			return nil
 		}
 		rel, _ := filepath.Rel(dir, p)
-		each(filepath.ToSlash(rel), parseFeature(string(body)))
+		each(filepath.ToSlash(rel), string(body))
 		return nil
 	})
 }

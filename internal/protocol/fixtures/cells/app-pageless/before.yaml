@@ -1,0 +1,10 @@
+specrig: cells/1
+service: portal
+feature: The portal greets its customer
+model:
+  rules:
+    - rule: The customer is greeted by name.
+      whose: the owner, 2026-12-23
+touches:
+  calls: []
+cells: []

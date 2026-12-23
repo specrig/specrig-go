@@ -2,9 +2,9 @@ package flows
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"flag"
-	"fmt"
 	"maps"
 	"math"
 	"os"
@@ -26,28 +26,25 @@ var home, _ = os.Getwd()
 const Format = "flows/2"
 
 type Doc struct {
-	Specrig  string   `yaml:"specrig"`
-	Service  string   `yaml:"service"`
-	Inputs   []Input  `yaml:"inputs"`
-	Outputs  []Output `yaml:"outputs,omitempty"`
-	Orphaned []Orphan `yaml:"orphaned,omitempty"`
+	Specrig string   `yaml:"specrig"`
+	Service string   `yaml:"service"`
+	Inputs  []Input  `yaml:"inputs"`
+	Outputs []Output `yaml:"outputs,omitempty"`
 }
 
 type Input struct {
-	Message     string              `yaml:"message"`
-	Description string              `yaml:"description,omitempty"`
-	Fields      []string            `yaml:"fields,omitempty"`
-	Needs       map[string][]string `yaml:"needs,omitempty"`
-	Branches    []Branch            `yaml:"branches"`
+	Message  string              `yaml:"message"`
+	Fields   []string            `yaml:"fields,omitempty"`
+	Needs    map[string][]string `yaml:"needs,omitempty"`
+	Branches []Branch            `yaml:"branches"`
 }
 
 type Branch struct {
-	Sends       []Send              `yaml:"sends,omitempty"`
-	Sent        map[string][]string `yaml:"sent,omitempty"`
-	Answer      string              `yaml:"answered,omitempty"`
-	Refusal     string              `yaml:"refused,omitempty"`
-	Description string              `yaml:"description,omitempty"`
-	Cases       []string            `yaml:"cases"`
+	Sends   []Send              `yaml:"sends,omitempty"`
+	Sent    map[string][]string `yaml:"sent,omitempty"`
+	Answer  string              `yaml:"answered,omitempty"`
+	Refusal string              `yaml:"refused,omitempty"`
+	Cases   []string            `yaml:"cases"`
 }
 
 func (b Branch) refused() bool { return b.Refusal != "" }
@@ -164,27 +161,20 @@ func together(branches [][]Send) []Send {
 type Output struct {
 	Message string   `yaml:"message"`
 	Fields  []string `yaml:"fields,omitempty"`
-}
-
-type Orphan struct {
-	Anchor      string `yaml:"anchor"`
-	Title       string `yaml:"title,omitempty"`
-	Description string `yaml:"description,omitempty"`
+	Answers []string `yaml:"answers,omitempty"`
 }
 
 func message(kind, name string) string { return kind + " " + name }
 
-func (i Input) anchor() string { return i.Message }
-
-func (b Branch) anchor(in Input) string {
-	a := in.Message + " -> " + spell(b.Sends)
+func (b Branch) spelled() string {
+	s := spell(b.Sends)
 	switch {
 	case b.refused():
-		a += " (refused " + b.Refusal + ")"
+		s += " (refused " + b.Refusal + ")"
 	case b.Answer != "":
-		a += " (answered " + b.Answer + ")"
+		s += " (answered " + b.Answer + ")"
 	}
-	return a
+	return s
 }
 
 // What each scenario received, and what it sent after it until the next thing
@@ -198,6 +188,7 @@ func build(service string, records []trace.Record, cases features) Doc {
 	inputs := map[string]*Input{}
 	branches := map[string]map[key]*Branch{}
 	outputs := map[string]map[string]bool{}
+	answers := map[string]map[string]bool{}
 	fields := map[string]map[string]bool{}
 	received := map[*Branch]*shape{}
 	sentFields := map[*Branch]map[string]map[string]bool{}
@@ -229,7 +220,10 @@ func build(service string, records []trace.Record, cases features) Doc {
 			case r.Dir == "out":
 				m := message(r.Kind, r.Name)
 				if outputs[m] == nil {
-					outputs[m] = map[string]bool{}
+					outputs[m], answers[m] = map[string]bool{}, map[string]bool{}
+				}
+				if a := cmp.Or(r.Error, r.Answered); a != "" {
+					answers[m][a] = true
 				}
 				paths(r.Request, outputs[m])
 				if last >= 0 && acting(r) {
@@ -293,11 +287,11 @@ func build(service string, records []trace.Record, cases features) Doc {
 			}
 			in.Branches = append(in.Branches, *b)
 		}
-		slices.SortFunc(in.Branches, func(a, b Branch) int { return strings.Compare(a.anchor(in), b.anchor(in)) })
+		slices.SortFunc(in.Branches, func(a, b Branch) int { return strings.Compare(a.spelled(), b.spelled()) })
 		doc.Inputs = append(doc.Inputs, in)
 	}
 	for _, m := range sorted(keys(outputs)) {
-		doc.Outputs = append(doc.Outputs, Output{Message: m, Fields: sorted(outputs[m])})
+		doc.Outputs = append(doc.Outputs, Output{Message: m, Fields: sorted(outputs[m]), Answers: sorted(answers[m])})
 	}
 	return doc
 }
@@ -461,50 +455,7 @@ func scenarios(records []trace.Record) [][]trace.Record {
 	return out
 }
 
-// Carries the prose of old onto fresh by anchor, the orphaned included: a failing
-// run loses an anchor the passing one brings back. What finds none is orphaned.
-func reconcile(old, fresh Doc) Doc {
-	prose := map[string]string{}
-	for _, in := range old.Inputs {
-		if in.Description != "" {
-			prose[in.anchor()] = in.Description
-		}
-		for _, b := range in.Branches {
-			if b.Description != "" {
-				prose[b.anchor(in)] = b.Description
-			}
-		}
-	}
-	for _, o := range old.Orphaned {
-		if _, live := prose[o.Anchor]; live {
-			fresh.Orphaned = append(fresh.Orphaned, o)
-		} else {
-			prose[o.Anchor] = o.Description
-		}
-	}
-	used := map[string]bool{}
-	for i := range fresh.Inputs {
-		in := &fresh.Inputs[i]
-		if d, ok := prose[in.anchor()]; ok {
-			in.Description, used[in.anchor()] = d, true
-		}
-		for j := range in.Branches {
-			b := &in.Branches[j]
-			if d, ok := prose[b.anchor(*in)]; ok {
-				b.Description, used[b.anchor(*in)] = d, true
-			}
-		}
-	}
-	for _, a := range sorted(keys(prose)) {
-		if !used[a] {
-			fresh.Orphaned = append(fresh.Orphaned, Orphan{Anchor: a, Description: prose[a]})
-		}
-	}
-	return fresh
-}
-
-const header = "# Generated from the component suite by specrig: every whole run rewrites the\n" +
-	"# structure; only the description fields are yours.\n"
+const header = "# Generated from the component suite by specrig: every whole run rewrites it.\n"
 
 func encode(v any) []byte {
 	var b bytes.Buffer
@@ -528,34 +479,27 @@ func Complete() bool {
 	})
 }
 
-// Write rewrites the document at path from what the suite traced, keeping its
-// prose. The cases are read from ./feature.
+// Write rewrites the document at path from what the suite traced. The cases are
+// read from ./feature. What a broken service sends is no record of it: under a break
+// the document is written beside the break.
 func Write(path, service string, records []trace.Record) error {
 	path = filepath.Join(home, path)
-	fresh := build(service, records, readFeatures(filepath.Join(home, "feature")))
-	var old Doc
+	if dir := os.Getenv("SPECRIG_BREAK"); dir != "" {
+		path = filepath.Join(dir, filepath.Base(path))
+	}
+	doc := build(service, records, readFeatures(filepath.Join(home, "feature")))
 	current, err := os.ReadFile(path)
-	if err == nil {
-		if err := yaml.Unmarshal(current, &old); err != nil {
-			return fmt.Errorf("%s: %w", path, err)
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	if len(fresh.Inputs) == 0 && len(old.Inputs) == 0 {
+	if err != nil && len(doc.Inputs) == 0 {
 		return nil
 	}
-	merged := reconcile(old, fresh)
-	body := append([]byte(header), encode(merged)...)
-	if !bytes.Equal(current, body) {
-		if err := os.WriteFile(path, body, 0o644); err != nil {
-			return err
-		}
+	body := append([]byte(header), encode(doc)...)
+	if bytes.Equal(current, body) {
+		return nil
 	}
-	if len(merged.Orphaned) > 0 {
-		return fmt.Errorf("%s: %d descriptions lost their anchor — delete them or move them under the input or branch they belong to now", path, len(merged.Orphaned))
-	}
-	return nil
+	return os.WriteFile(path, body, 0o644)
 }
 
 func keys[V any](m map[string]V) map[string]bool {

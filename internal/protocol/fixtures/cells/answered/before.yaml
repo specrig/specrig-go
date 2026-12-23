@@ -1,6 +1,14 @@
 specrig: cells/1
 service: shop
 feature: A customer pays for an order
+model:
+  actors: the customer
+  states:
+    an order: awaiting payment, paid, cancelled
+  rules:
+    - rule: An order is charged once, however many times the customer pays.
+      whose: the owner, 2026-12-20
+    - Paid is final: a payment is never undone here.
 touches:
   calls:
     - POST /payments

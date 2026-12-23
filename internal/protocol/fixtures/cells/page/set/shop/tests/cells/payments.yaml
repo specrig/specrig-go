@@ -1,0 +1,49 @@
+specrig: cells/1
+service: shop
+feature: A customer pays for an order
+model:
+  states:
+    an order: awaiting payment, paid, cancelled
+  rules:
+    - rule: "payments.feature: Only an order awaiting payment can be paid"
+      whose: the owner, 2026-12-20
+    - rule: "payments.feature: A refused payment changes nothing"
+      whose: the owner, 2026-12-20
+    - A payment takes any card the provider does
+touches:
+  serves:
+    - POST /orders/{id}/payments
+  calls:
+    - POST /payments
+cells:
+  - cell: an order cancelled × a payment for it
+    answer: case
+    says: "payments.feature: An order that is <state> takes no payment"
+    whose: the owner, 2026-12-20
+  - cell: an order refunded × a payment for it
+    answer: as
+    says: an order cancelled × a payment for it
+    whose: the owner, 2026-12-21
+  - cell: an order in another currency × a payment for it
+    answer: out
+    says: An order is paid in one currency.
+    whose: the owner, 2026-12-20
+  - cell: "code src/payments.js × if (order.test) { → return order.pay()"
+    answer: out
+    says: An order placed by the shop's own staff is paid without the provider.
+    whose: the owner, 2026-12-22
+  - cell: serves POST /orders/{id}/payments × zero or negative
+    answer: fact
+    says: The router takes no such id.
+  - cell: serves POST /orders/{id}/payments × the same request again
+    answer: case
+    says: "payments.feature: Paying twice charges the customer once"
+  - cell: calls POST /payments × no answer
+    answer: as
+    says: calls POST /payments × a refusal
+  - cell: calls POST /payments × a refusal
+    answer: case
+    says: "payments.feature: A payment the provider refuses leaves the order awaiting payment"
+  - cell: calls POST /payments × the work done and the answer lost
+    answer: question
+    says: The provider charged the card and the answer timed out. Retry, or show the order as unpaid?

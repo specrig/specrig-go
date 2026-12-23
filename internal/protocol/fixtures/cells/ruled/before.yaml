@@ -1,0 +1,9 @@
+specrig: cells/1
+service: shop
+feature: A customer is refunded
+touches:
+  serves: []
+cells:
+  - cell: an order paid × a refund above its payment
+    answer: case
+    says: "refunds.feature: A refund above the payment is refused"

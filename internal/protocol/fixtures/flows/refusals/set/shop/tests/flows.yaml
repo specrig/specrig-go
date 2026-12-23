@@ -1,0 +1,29 @@
+specrig: flows/2
+service: shop
+inputs:
+  - message: http POST /orders
+    branches:
+      - sends:
+          - grpc /stock.Stock/Reserve
+          - http POST /payments
+        answered: HTTP 201
+        cases:
+          - "placing.feature: An order is placed"
+outputs:
+  - message: grpc /stock.Stock/Release
+    answers:
+      - NotFound
+      - OK
+  - message: grpc /stock.Stock/Reserve
+    answers:
+      - FailedPrecondition sold_out
+      - NotFound sku_not_found
+      - OK
+      - Unavailable
+  - message: http GET /payments/{id}
+  - message: http POST /payments
+    answers:
+      - HTTP 201
+      - HTTP 402 card_refused
+      - HTTP 502
+      - no answer

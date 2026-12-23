@@ -46,7 +46,7 @@ func filled() map[string]string {
 		"boundary": "What the harness stands in for is the platform's.", "spec-paths": "`tests/feature/`",
 		"platform-paths": "`tests/internal/`", "tasks": "", "modes": ModeRows([]string{"tests/feature/**/*.feature"}),
 		"platform-files": "`tests/internal/`", "generated": "", "tool": "specrig", "config": "`specrig.yaml`",
-		"areas": "| flows | `tests/flows.yaml` | spec, redgreen, platform | — |",
+		"areas": "| gomod | `go.mod` | platform | redgreen |",
 		"cases": "`.feature` files in `tests/feature/`", "contracts": "", "describes": "", "binding": "Bind at the edge.",
 	}
 }

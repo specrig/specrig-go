@@ -1,0 +1,6 @@
+specrig: flows-fixtures/1
+pages:
+  - payments-http-post-payments
+  - shop-http-post-orders
+  - stock-grpc-stock-reserve
+fails: false

@@ -13,8 +13,8 @@ import (
 )
 
 // Run writes what Assemble builds that is not on disk already, removes a page it
-// wrote before and would not now, and says what it did on out. It fails on prose
-// that lost its flow and on what the services' records leave unclosed.
+// wrote before and would not now, and says what it did on out. It fails on what
+// the services' records leave unclosed.
 func Run(root, path string, out io.Writer) error {
 	files, foreign, err := Assemble(root, path)
 	if err != nil {
@@ -57,8 +57,12 @@ func Run(root, path string, out io.Writer) error {
 	if err := yaml.Unmarshal(files[path], &index); err != nil {
 		return err
 	}
-	if len(index.Orphaned) > 0 {
-		return fmt.Errorf("%s: some prose lost its flow — see orphaned", path)
+	met, given := 0, 0
+	for _, l := range index.Links {
+		met, given = met+len(l.NeverMet), given+len(l.NeverGiven)
+	}
+	if met+given > 0 {
+		say("!", fmt.Sprintf("refusals no case of the sender got: %d (never_met); refusals no case of the receiver gives: %d (never_given)", met, given))
 	}
 	if index.System != nil && index.System.Failed() {
 		// What the records only tell is in the index, not in the failure.

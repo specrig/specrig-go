@@ -43,7 +43,7 @@ clients, err := app.Serve()
 - **The trace.** Every call, event and command that crosses the service's edge is traced for [flows](flows.md#the-suites-record): the suite's calls, the typed clients a scenario replaced, the requests the HTTP stand-ins answer, the publishers, and the container's commands — single ones and `di.Tags` collections of them — behind getters `App` shadows.
 - **The dead connections.** Every `grpc.ClientConnInterface` seam becomes `grpcClient.Dead(...)`, labelled with the typed clients built on it and the variables its constructor reads: `customer.AccountServiceClient, customer.CustomersServiceClient (AUSWEIS_HOST, AUSWEIS_PORT)`. Both halves are facts of the container; nothing is inferred from how a service names its variables.
 - **The HTTP neighbours.** Every seam `github.com/ribora/http/client.NewTransport` builds — declared as `http.RoundTripper` or as a port of the service's own that is one — gets a stand-in, under `app.Neighbours` by the name of what uses it: `NetHttpRoundTripperForServiceSecurityAdapter` is `app.Neighbours.ServiceSecurityAdapter`. See [An HTTP neighbour](#an-http-neighbour).
-- **The environment.** Every variable the service reads through `github.com/ribora/env` is a field of `Variables`, named as the variable and typed as the read — unless `Boot` fills the seam above the constructor that reads it, so it never runs. The container's reads come from `di_gen.go`, the modules' included; a read anywhere else in `config/`, `domain/` or `cmd/` is a field too. A `Need*` or `Must*` read holds a placeholder that parses as its type: a string names its own key — `bladerunner-host.harness.invalid` — so a call that reaches it says which variable it came from; a number is `0`, a bool `false`, JSON `null`, and a list holds one such element: an empty one would reach the environment as `""`, which comes back as one element that no number parses. A read with a fallback holds that fallback, copied from the call and typed as Go types it — `uint16(8080)` makes the field a `uint16` — and a fallback that names a declaration of its own file is left out. Every read of a variable shares its one field: a single read without a fallback anywhere makes it a placeholder, and reads that disagree on its type stop the run, naming both call sites. `Env` always sets a placeholder, and a fallback only when the `env` hook changed it: the fallback is the container's own answer, and writing it back does not always round-trip — `[]string{}` comes back from the environment as `[""]`.
+- **The environment.** Every variable the service reads through `github.com/ribora/env` is a field of `Variables`, named as the variable and typed as the read — unless `Boot` fills the seam above the constructor that reads it, so it never runs. The container's reads come from `di_gen.go`, the modules' included; a read anywhere else in the module is a field too. A `Need*` or `Must*` read holds a placeholder that parses as its type: a string names its own key — `bladerunner-host.harness.invalid` — so a call that reaches it says which variable it came from, and only `DAEMON_HOST`, which waffle resolves while it boots, is `127.0.0.1`; a number is `0`, a bool `false`, JSON `null`, and a list holds one such element: an empty one would reach the environment as `""`, which comes back as one element that no number parses. A read with a fallback holds that fallback, copied from the call and typed as Go types it — `uint16(8080)` makes the field a `uint16` — and a fallback that names a declaration of its own file is left out. Every read of a variable shares its one field: a single read without a fallback anywhere makes it a placeholder, and reads that disagree on its type stop the run, naming both call sites. `Env` always sets a placeholder, and a fallback only when the `env` hook changed it: the fallback is the container's own answer, and writing it back does not always round-trip — `[]string{}` comes back from the environment as `[""]`.
 - **The transports and the clients.** `NewGrpcCommand` and `NewHttpCommand` hand over the handler, interceptor and router lists the daemon itself uses. A handler registers its service in `Start` with `proto.RegisterXServer`, and protoc-gen-go-grpc puts `NewXClient` beside it, so every handler in the module's packages the container imports gets its typed client on `Clients`, one the container registers only under a condition too — where the condition is false, its calls answer `Unimplemented`: the field is `X` without `Service`, prefixed with the package when two packages register a service of one name — `NotificationTemplate`, `DocumentTemplate`. A handler whose `Start` registers nothing the generator finds is reported by name.
 
 No `--with=postgres,elastic`, and there never will be: a flag closes the set, and elastic 7 against elastic 8 is not even a different system, just a different class for the same one.
@@ -346,6 +346,46 @@ func (a *App) boot(ctx context.Context, cut *diogen.Replacements) error {
 
 The publisher recorder has had the same method all along: `app.Publisher.FailWith(err)`.
 
+## A tool the service leaves out
+
+What the harness fills by itself is waffle's: `sql.Db`, the migrations under `domain/*/cmd/migrate`, variables read through `github.com/ribora/env`. A service that [leaves one out](https://github.com/ribora/waffle/-/blob/main/docs/opting-out.md) loses only that part, and says the rest in the hooks:
+
+| left out | what goes into `harness.go` |
+|---|---|
+| waffle's repositories, for a query builder or SQL by hand over `sql.Db` | nothing |
+| `sql.Db`, for a pool of the service's own | the database in `resources`, its address in `boot` — below |
+| a domain's migrations, for one directory | `sqltest.Migrations(waffleMigrate.Up(shop.Files))`, where `shop.Files` embeds a `migrations` directory |
+| `github.com/ribora/env` | every variable in `v.Custom`: none has a field |
+| the error renderer | nothing, and the records know less: a refusal whose body has no `type` is named by its status alone, so two of one status are one branch |
+
+```go
+var store = sqltest.New(sqltest.Docker("postgres:18-alpine"), sqltest.Database("shop_test"), sqltest.Ephemeral(),
+	sqltest.Migrations(waffleMigrate.Up(shop.Files)))
+
+func resources() []resource.Resource { return []resource.Resource{store} }
+
+func (a *App) boot(ctx context.Context, _ *diogen.Replacements) error {
+	db, err := store.Db().DbSql()
+	if err != nil {
+		return err
+	}
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	return conn.Raw(func(c any) error {
+		at := c.(*stdlib.Conn).Conn().Config() // github.com/jackc/pgx/v5/stdlib
+		return errors.Join(
+			os.Setenv("POSTGRES_HOST", at.Host),
+			os.Setenv("POSTGRES_PORT", strconv.Itoa(int(at.Port))),
+			os.Setenv("POSTGRES_USERNAME", at.User),
+			os.Setenv("POSTGRES_DATABASE", at.Database),
+		)
+	})
+}
+```
+
 ## Writing a resource
 
 For a client that is not in ribora — your own Kafka wrapper, an in-house system — the harness is three methods next to that client:
@@ -553,6 +593,8 @@ func neighbours(n *NeighbourOptions) {
 	n.ServiceSecurityAdapter.Contract = "../docs/sigur.yaml"
 }
 ```
+
+The contract also names the request in `tests/flows.yaml`: by its route, where a neighbour without one has the path as sent. A path with a value new on every run — a key in a file storage — then rewrites the record every time, and a document of that one route, its parameters and its statuses is enough to stop it.
 
 **The address is never dialled, but it is still read.** The adapter over a stood-in transport is built for real, so what it reads is a field of `Variables` like anything else, and a placeholder that is no URL fails the boot. Give it one in the `env` hook — `v.SIGUR_URL = "https://sigur.harness.invalid/"` — and the stand-in answers whatever host the request names. A scenario may still bring a transport of its own where `replacements.allow` grants the seam; `App` then has no stand-in for it.
 

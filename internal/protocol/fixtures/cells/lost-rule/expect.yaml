@@ -1,0 +1,12 @@
+specrig: cells-fixtures/1
+new: []
+open:
+  - model
+  - model
+  - model
+  - model
+questions: []
+unagreed:
+  - A refund is asked for within 30 days.
+  - "feature/refunds.feature: No more is refunded than was paid"
+fails: true

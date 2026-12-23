@@ -1,0 +1,16 @@
+specrig: cells-fixtures/1
+new: []
+open:
+  - the file
+  - model
+  - touches
+  - calls POST /payments × stopping between the call and its record
+  - service
+  - calls POST /payments × no answer
+  - calls POST /payments × nonsense
+  - calls POST /payments × a refusal
+  - calls POST /payments × the work done and the answer lost
+questions: []
+unagreed:
+  - An order is charged once, however many times the customer pays.
+fails: true

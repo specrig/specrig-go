@@ -1,0 +1,16 @@
+specrig: cells/1
+service: shop
+feature: A customer pays for an order
+model:
+  rules:
+    - An order is charged once, however many times the customer pays.
+touches:
+  serves:
+    - POST /orders/{id}/payments
+  calls:
+    - POST /payments
+    - /stock.Stock/Release
+cells:
+  - cell: 'calls POST /payments × a refusal: HTTP 409 already_paid'
+    answer: case
+    says: "payments.feature: Paying twice charges the customer once"

@@ -1,0 +1,29 @@
+specrig: cells-fixtures/1
+system: true
+new:
+  - calls /stock.Stock/Release
+open:
+  - serves POST /orders/{id}/payments × zero or negative
+  - serves POST /orders/{id}/payments × empty or missing
+  - serves POST /orders/{id}/payments × enormous
+  - serves POST /orders/{id}/payments × malformed
+  - serves POST /orders/{id}/payments × unknown or someone else's
+  - serves POST /orders/{id}/payments × the same request again
+  - serves POST /orders/{id}/payments × two at the same time
+  - serves POST /orders/{id}/payments × portal expects HTTP 410 order_is_cancelled
+  - calls POST /payments × no answer
+  - calls POST /payments × a refusal
+  - calls POST /payments × nonsense
+  - calls POST /payments × the work done and the answer lost
+  - calls POST /payments × stopping between the call and its record
+  - 'calls POST /payments × a refusal: HTTP 402 card_refused'
+  - calls /stock.Stock/Release × no answer
+  - calls /stock.Stock/Release × a refusal
+  - calls /stock.Stock/Release × nonsense
+  - calls /stock.Stock/Release × the work done and the answer lost
+  - calls /stock.Stock/Release × stopping between the call and its record
+  - 'calls /stock.Stock/Release × a refusal: NotFound order_not_found'
+questions: []
+unagreed:
+  - An order is charged once, however many times the customer pays.
+fails: true

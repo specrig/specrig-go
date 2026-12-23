@@ -1,0 +1,30 @@
+specrig: cells/1
+service: store
+feature: A customer pays for an order
+owner: the shop's
+model:
+  rules:
+    - An order is charged once, however many times the customer pays.
+  invariants: []
+touches:
+  calls:
+    - POST /payments
+  reads: []
+cells:
+  - cell: calls POST /payments × no answer
+    answer: as
+    says: calls POST /payments × nonsense
+  - cell: calls POST /payments × nonsense
+    answer: as
+    says: calls POST /payments × no answer
+  - cell: calls POST /payments × a refusal
+    answer: as
+    says: calls POST /payments × nonsense
+  - cell: calls POST /payments × the work done and the answer lost
+    answer: as
+    says: calls POST /payments × the work done and the answer lost
+  - cell: calls POST /payments × stopping between the call and its record
+    answer: out
+    says: Reconciliation is the ledger's.
+    whose: the owner, on the ticket
+    why: it has been so for years

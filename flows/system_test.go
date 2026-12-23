@@ -32,10 +32,6 @@ func TestASetComesOutAsTheIndexEveryStackAgreesOn(t *testing.T) {
 			}
 			out := t.TempDir()
 			index := filepath.Join(out, "index.yaml")
-			if before, err := os.ReadFile(filepath.Join(dir, "before.yaml")); err == nil {
-				writeFile(t, index, string(before))
-			}
-
 			err = Run(filepath.Join(dir, "set"), index, io.Discard)
 			if failed := err != nil; failed != expect.Fails {
 				t.Errorf("the run failed: %v, want %v", err, expect.Fails)

@@ -1,0 +1,15 @@
+specrig: flows/2
+service: portal
+inputs:
+  - message: ui the customer pays
+    branches:
+      - sends:
+          - http POST /orders/{id}/payments
+        cases:
+          - "paying.feature: The customer pays"
+outputs:
+  - message: http POST /orders/{id}/payments
+    answers:
+      - HTTP 201
+      - HTTP 409 order_is_paid
+      - HTTP 410 order_is_cancelled

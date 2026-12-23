@@ -3,4 +3,6 @@ new: []
 open: []
 questions:
   - calls POST /payments × the work done and the answer lost
+unagreed:
+  - An order is charged once, however many times the customer pays.
 fails: true

@@ -174,6 +174,9 @@ func TestAReplacedClientStreamAnswersOnceItIsClosed(t *testing.T) {
 	if sent, received := count(t, r.Request), count(t, r.Response); sent != 2 || received != 1 {
 		t.Errorf("recorded %d sent and %d received, want 2 and 1", sent, received)
 	}
+	if r.Answered != "OK" {
+		t.Errorf("recorded as answered %q, want OK", r.Answered)
+	}
 }
 
 func TestAReplacedBidiStreamPassesBothWays(t *testing.T) {

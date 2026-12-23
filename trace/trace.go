@@ -5,10 +5,15 @@ package trace
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"os"
+	"path/filepath"
 	"reflect"
 	"runtime"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"sync/atomic"
 )
@@ -27,7 +32,7 @@ type Record struct {
 	Request  json.RawMessage
 	Response json.RawMessage
 	Error    string // the refusal by code and failure type
-	Answered string // the status an HTTP input was answered with, when not refused
+	Answered string // what an HTTP request or an outgoing call was answered with, when not refused
 	// The goroutine a call was made on, then the one that started it, and on as
 	// far as is known: goroutines started side by side call in no fixed order.
 	Threads []uint64
@@ -66,6 +71,10 @@ func Enable(svc string) {
 	defer mu.Unlock()
 	service = svc
 	on.Store(true)
+	// See "What a suite does under a break" in the protocol's cells.md.
+	if dir := os.Getenv("SPECRIG_BREAK"); dir != "" && strings.Contains(os.Getenv("GOFLAGS"), "-overlay="+dir) {
+		_ = os.WriteFile(filepath.Join(dir, "taken"), nil, 0o644)
+	}
 }
 
 // A suite runs its scenarios one after another, so the one being booted is the
@@ -187,6 +196,23 @@ func created(stack []byte) (id, parent uint64) {
 		parent, _ = strconv.ParseUint(string(line[i+len(" in goroutine "):]), 10, 64)
 	}
 	return id, parent
+}
+
+// NoAnswer is the refusal of an HTTP request nobody answered.
+const NoAnswer = "no answer"
+
+// HTTP names an answer: its status, and the refusal's type where the body names one.
+// A problem type that is a link to the RFC names none.
+func HTTP(status int, body []byte) (answered, refused string) {
+	name := fmt.Sprintf("HTTP %d", status)
+	if status < http.StatusBadRequest {
+		return name, ""
+	}
+	var refusal struct{ Type string }
+	if json.Unmarshal(body, &refusal) == nil && refusal.Type != "" && !strings.Contains(refusal.Type, ":") {
+		name += " " + refusal.Type
+	}
+	return "", name
 }
 
 // Raw is body as a record holds it: JSON as it is, anything else quoted.

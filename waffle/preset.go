@@ -35,7 +35,7 @@ var (
 )
 
 var layout = rules.Layout{
-	"generated": {"tests/surface.yaml", "tests/internal/harness/harness_gen.go", "waffle.md"},
+	"generated": {"tests/surface.yaml", "tests/flows.yaml", "tests/internal/harness/harness_gen.go", "waffle.md"},
 	"platform":  {"waffle.yaml", "specrig.yaml", "tests/internal/", "AGENTS.md", "CLAUDE.md"},
 	"cases":     {"tests/feature/**/*.feature"},
 	"tests":     {"tests/"},
@@ -59,8 +59,7 @@ func Preset() cli.Preset {
 			"tasks":          "",
 			"generated": "`tests/surface.yaml` is written by `go tool specrig surface`, `tests/internal/harness/harness_gen.go` " +
 				"by `go generate ./...`, `waffle.md` by `./waffle agents`, `specrig.md` and `specrig/` by `go tool specrig agents`, " +
-				"and the structure of `tests/flows.yaml` by every whole run of the suite, in any mode, and never by hand; " +
-				"its `description` fields are yours in any mode.",
+				"and `tests/flows.yaml` by every whole run of the suite, in any mode, and never by hand.",
 			"tool":      "specrig",
 			"cases":     "`.feature` files in `tests/feature/`, run by godog",
 			"contracts": strings.TrimRight(contracts, "\n"),
@@ -105,7 +104,6 @@ func areas(dir string) ([]rules.Area, error) {
 		protoDir = config.ProtoDir
 	}
 	return []rules.Area{
-		{Name: "flows", Paths: []string{"tests/flows.yaml"}, Modes: []string{"spec", "redgreen", "platform"}},
 		{Name: "gomod", Paths: []string{"go.mod", "go.sum"}, Modes: []string{"platform"}, Grant: []string{"redgreen"}},
 		{Name: "proto", Paths: []string{strings.TrimSuffix(protoDir, "/") + "/"}, Modes: []string{"spec", "platform"}},
 		{Name: "steps", Paths: []string{"tests/*_test.go"}, Grant: []string{"platform"}},

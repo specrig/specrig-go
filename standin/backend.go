@@ -82,6 +82,7 @@ type call struct {
 	query  url.Values
 	body   []byte
 	route  *found
+	status int // 0 until answered
 	answer []byte
 }
 
@@ -256,7 +257,11 @@ func (b *Backend) RoundTrip(req *http.Request) (*http.Response, error) {
 	if trace.On() {
 		seq := trace.Begin()
 		defer func() {
-			trace.Write(trace.Record{Seq: seq, Dir: "out", Kind: "http", Name: c.name(), Request: trace.Raw(c.body), Response: trace.Raw(c.answer)})
+			r := trace.Record{Seq: seq, Dir: "out", Kind: "http", Name: c.name(), Request: trace.Raw(c.body), Response: trace.Raw(c.answer), Error: trace.NoAnswer}
+			if c.status != 0 {
+				r.Answered, r.Error = trace.HTTP(c.status, c.answer)
+			}
+			trace.Write(r)
 		}()
 	}
 	if req.Body != nil {
@@ -362,7 +367,7 @@ func (c *call) line() string {
 }
 
 func (c *call) respond(r *reply) *http.Response {
-	c.answer = r.body
+	c.status, c.answer = r.status, r.body
 	var body io.ReadCloser = http.NoBody
 	if len(r.body) > 0 {
 		body = io.NopCloser(bytes.NewReader(r.body))

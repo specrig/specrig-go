@@ -1,0 +1,19 @@
+specrig: flows/2
+service: payments
+inputs:
+  - message: http GET /payments/{id}
+    branches:
+      - refused: HTTP 404 payment_not_found
+        cases:
+          - "payments.feature: A payment there is not is refused"
+  - message: http POST /payments
+    branches:
+      - answered: HTTP 201
+        cases:
+          - "payments.feature: A card is charged"
+      - refused: HTTP 402
+        cases:
+          - "payments.feature: A refused card is not charged"
+      - refused: HTTP 409 already_paid
+        cases:
+          - "payments.feature: An order is charged once"

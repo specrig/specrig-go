@@ -1,0 +1,76 @@
+specrig: cells/1
+service: shop
+feature: A customer pays for an order
+model:
+  rules:
+    - An order is charged once, however many times the customer pays.
+touches:
+  serves:
+    - POST /orders/{id}/payments
+  calls:
+    - POST /payments
+    - /stock.Stock/Release
+cells:
+  - cell: 'calls POST /payments × a refusal: HTTP 409 already_paid'
+    answer: case
+    says: "payments.feature: Paying twice charges the customer once"
+  - cell: serves POST /orders/{id}/payments × zero or negative
+    answer: ""
+    says: ""
+  - cell: serves POST /orders/{id}/payments × empty or missing
+    answer: ""
+    says: ""
+  - cell: serves POST /orders/{id}/payments × enormous
+    answer: ""
+    says: ""
+  - cell: serves POST /orders/{id}/payments × malformed
+    answer: ""
+    says: ""
+  - cell: serves POST /orders/{id}/payments × unknown or someone else's
+    answer: ""
+    says: ""
+  - cell: serves POST /orders/{id}/payments × the same request again
+    answer: ""
+    says: ""
+  - cell: serves POST /orders/{id}/payments × two at the same time
+    answer: ""
+    says: ""
+  - cell: serves POST /orders/{id}/payments × portal expects HTTP 410 order_is_cancelled
+    answer: ""
+    says: ""
+  - cell: calls POST /payments × no answer
+    answer: ""
+    says: ""
+  - cell: calls POST /payments × a refusal
+    answer: ""
+    says: ""
+  - cell: calls POST /payments × nonsense
+    answer: ""
+    says: ""
+  - cell: calls POST /payments × the work done and the answer lost
+    answer: ""
+    says: ""
+  - cell: calls POST /payments × stopping between the call and its record
+    answer: ""
+    says: ""
+  - cell: 'calls POST /payments × a refusal: HTTP 402 card_refused'
+    answer: ""
+    says: ""
+  - cell: calls /stock.Stock/Release × no answer
+    answer: ""
+    says: ""
+  - cell: calls /stock.Stock/Release × a refusal
+    answer: ""
+    says: ""
+  - cell: calls /stock.Stock/Release × nonsense
+    answer: ""
+    says: ""
+  - cell: calls /stock.Stock/Release × the work done and the answer lost
+    answer: ""
+    says: ""
+  - cell: calls /stock.Stock/Release × stopping between the call and its record
+    answer: ""
+    says: ""
+  - cell: 'calls /stock.Stock/Release × a refusal: NotFound order_not_found'
+    answer: ""
+    says: ""

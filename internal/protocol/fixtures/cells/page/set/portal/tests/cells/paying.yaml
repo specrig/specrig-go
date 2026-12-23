@@ -1,0 +1,24 @@
+specrig: cells/1
+service: portal
+feature: The customer pays from the portal
+model:
+  rules:
+    - rule: "paying.feature: The customer is told what became of the payment"
+      whose: the owner, 2026-12-23
+touches:
+  pages:
+    - /orders/{id}
+    - /cabinet
+  calls:
+    - POST /orders/{}/payments
+cells:
+  - cell: pages /orders/{id} × the session over
+    answer: out
+    says: The payment page needs no session.
+    whose: the owner, 2026-12-23
+  - cell: pages /cabinet × the session over
+    answer: case
+    says: "paying.feature: The cabinet asks to sign in again and comes back"
+  - cell: calls POST /orders/{}/payments × no answer, the work done or not
+    answer: case
+    says: "paying.feature: A payment with no answer may have gone through, and the customer is told so"

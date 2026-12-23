@@ -1,0 +1,28 @@
+specrig: cells/1
+service: shop
+feature: A customer is refunded
+model:
+  rules:
+    - rule: "refunds.feature: No more is refunded than was paid"
+      whose: the owner, 2026-12-20
+touches:
+  code:
+    - app/refunds.py
+    - app/limits.py
+cells:
+  - cell: "code app/refunds.py × if amount > order.total: → raise TooMuch(order)"
+    answer: case
+    says: "refunds.feature: A refund above the payment is refused"
+  - cell: "code app/refunds.py × if order.currency != DOLLARS: → raise NotDollars(order)"
+    answer: out
+    says: An order is paid in one currency.
+    whose: the owner, 2026-12-20
+  - cell: "code app/refunds.py × except Timeout: → order.refund_unknown()"
+    answer: question
+    says: The bank did not answer whether it returned the money. Ask it again, or tell the customer to wait?
+  - cell: 'code app/refunds.py × if order.paid_days_ago > 30: → raise TooLate(order)'
+    answer: ""
+    says: ""
+  - cell: 'code app/refunds.py × def refund_all(orders, bank): → return [refund(o, o.total, bank) for o in orders]'
+    answer: ""
+    says: ""

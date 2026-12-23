@@ -1,0 +1,6 @@
+specrig: surface/1
+service: portal
+clients:
+  lib/api.client:
+    - GET /orders/{}
+    - POST /orders/{}/payments

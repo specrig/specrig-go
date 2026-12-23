@@ -993,16 +993,37 @@ func TestCustomTakesWhatHasNoFieldAndRefusesWhatHasOne(t *testing.T) {
 	}
 }
 
+func reads(key string) string {
+	return "package keys\n\nimport \"github.com/ribora/env\"\n\nvar key = env.NeedValue[string](\"" + key + "\")\n"
+}
+
+func TestTheHostADaemonListensOnIsOneThatResolves(t *testing.T) {
+	module(t, grpcContainer, map[string]string{"cmd/keys/keys.go": reads("DAEMON_HOST")})
+
+	run(t)
+
+	got, _ := generatedEnvironment(t)
+	if v := got["DAEMON_HOST"]; !v.Always || render(v.Default) != `"127.0.0.1"` {
+		t.Errorf("Variables.DAEMON_HOST defaults to %s, always set %v", render(v.Default), v.Always)
+	}
+}
+
 func TestAVariableOnlyTheModuleReadsIsAFieldToo(t *testing.T) {
 	module(t, grpcContainer, map[string]string{
 		"domain/shop/adapter/client.go": "package adapter\n\nimport \"github.com/ribora/env\"\n\n" +
 			"var key = env.NeedValue[string](\"SHOP_KEY\")\n\nvar skip = env.NeedValue[string](\"THING_URL\")\n",
+		"internal/config/config.go": reads("LIB_KEY"),
+		"tests/keys.go":             reads("SUITE_KEY"),
+		"testdata/keys.go":          reads("DATA_KEY"),
+		"tools/go.mod":              "module tools\n",
+		"tools/keys.go":             reads("TOOL_KEY"),
 	})
 
 	run(t)
 
 	body := generatedFile(t)
-	contains(t, "harness_gen.go", body, `"shop-key.harness.invalid"`)
+	contains(t, "harness_gen.go", body, `"shop-key.harness.invalid"`, `"lib-key.harness.invalid"`)
+	lacks(t, "harness_gen.go", body, "SUITE_KEY", "DATA_KEY", "TOOL_KEY")
 	if got := strings.Count(body, "\tTHING_URL "); got != 1 {
 		t.Errorf("THING_URL is declared %d times:\n%s", got, body)
 	}

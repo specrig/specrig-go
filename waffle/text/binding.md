@@ -117,3 +117,13 @@ What the container cannot say for the whole suite — a second resource, a value
 every case boots with, `Custom` for a key no code reads through
 `github.com/ribora/env` — goes into hooks in `tests/internal/harness/harness.go`,
 which is the harness owner's file, not yours.
+
+#### What production code is written with
+
+With all of waffle: `waffle.md` names the command that writes each layer and the
+tool each job has, and doing one of them another way is not a choice a task makes.
+The project leaves a tool out by saying so in `CONTRIBUTING.md` — "queries are
+built with squirrel, not with waffle's repositories" — and leaves out that one
+alone: such a query still goes through `sql.Db`, and its table still comes from
+the domain's migrations. Code already written another way is no reservation: ask
+before you follow it.

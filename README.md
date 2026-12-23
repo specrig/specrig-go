@@ -14,7 +14,7 @@ on waffle.
 | [flows](flows) | `flows/2`: a suite's record written from its trace, and `index/1`: a project's flows assembled from its services' records |
 | [cmd/specrig-flows](cmd/specrig-flows) | the command that assembles them, for a project on any stack |
 | [cells](cells) | `cells/1`: the model of a feature, filled with the cells of what it touches from the surface, and the check that each cell has an answer |
-| [cmd/specrig-cells](cmd/specrig-cells) | the command that fills and checks it, for a project on any stack |
+| [cmd/specrig-cells](cmd/specrig-cells) | the command that fills and checks it and writes the page of rules, for a project on any stack |
 | [resource](resource) | the seam between a component test and the external systems it runs against for real |
 | [standin](standin) | the stand-in for a service's HTTP neighbour: it answers what the steps declared, holds or times out a call on request, checks the traffic against the neighbour's OpenAPI document and keeps what was sent |
 | [waffle](waffle) | the adapter for a service built on waffle, the Go framework, in a module of its own: the layout, the default areas and the text of `specrig.md`, the component harness generated from the container, what a test may replace, the surface read off the code, and the trace over ribora's transports |
@@ -76,17 +76,85 @@ and runs `go tool specrig-flows`.
 ## A feature's model
 
 ```bash
-specrig-cells <service> [<cells.yaml>]
+specrig-cells [--system <root>] [--coverage <file>] <service> [<cells.yaml>]
 ```
 
 adds to the model of each feature in the service's `tests/cells/`, or to the one
 file named, the cells of every operation and event it touches, from the service's
 `tests/surface.yaml`, and fails while a cell has no answer, a case it names does not
-exist, an `as` names neither a cell nor a case, an `out` does not say whose it is, or
-a question for the owner is open, as the protocol's
-[cells.md](https://github.com/specrig/protocol/blob/main/cells.md) says. It is
-released, fetched and taken as a tool the same way as `specrig-flows`, under its own
+exist, an `as` names neither a cell nor a case, an `out` does not say whose it is, no
+rule is written, or a question for the owner is open, as the protocol's
+[cells.md](https://github.com/specrig/protocol/blob/main/cells.md) says. With
+`--system` it also adds a cell for each refusal the service's cases and those of
+another service below `<root>` disagree on. With `--coverage`, a run of the suite recorded
+as a Go cover profile or as Cobertura, it adds a cell for each place no case ran in the
+code a model names, and lists the rest by file and line.
+
+```bash
+specrig-cells --breaks [--since <revision>] [--first <command>] [--within <time>] <service> [<cells.yaml>] -- <command>
+```
+
+makes each condition of that code, or each one changed since the branch left the revision,
+always true and always false, runs the suite on each break, and adds a cell for each one no
+case noticed; with `--coverage` it leaves out what no case ran. No file of the service is
+changed and the project is not copied: the suite is given the broken text in the file's
+place, as
+[cells.md](https://github.com/specrig/protocol/blob/main/cells.md#what-a-suite-does-under-a-break)
+says, and a Go service's suite is `go test ./tests/...`.
+
+With `--first`, the command of the feature's own cases, the whole suite runs only on a break
+those stay green on. The breaks take ten minutes at most unless `--within` says otherwise,
+and the same command goes on with those left. One a case noticed is not run again while the
+function around it and the tests' lines stand.
+
+```bash
+specrig-cells --swap <file>=<other> <service> -- <command>
+```
+
+runs the suite once on a break of your own, and fails where no case noticed.
+
+```bash
+specrig-cells --bare [--within <time>] <service> [<cells.yaml>] -- <command>
+```
+
+runs an app's suite with one field gone from the answers of each case, one the backend's
+contract does not require or lets be null, and adds a cell for each field the page
+[breaks without](https://github.com/specrig/protocol/blob/main/cells.md#the-fields-an-app-breaks-without).
+
+```bash
+specrig-cells --rules <page.md> <root>
+```
+
+writes one page of the services below `<root>`, or of the one it is: the rules, what the
+owner decided, the open questions, and the answers to one kind of cell side by side.
+
+It is released, fetched and taken as a tool the same way as `specrig-flows`, under its own
 name.
+
+## In CI
+
+What runs there, and by what, is the project's. Worth stopping a merge for, in this order:
+
+1. the stack's `surface` and `agents`, which rewrite `tests/surface.yaml` and the agents'
+   texts;
+2. the whole suite, which writes `tests/flows.yaml`;
+3. `specrig-cells <service>`: a cell with no answer, an open question, a case that is gone.
+   In a repository of several services, `specrig-cells --system <root> <service>` for every
+   one of them and not only for those changed: a neighbour that now refuses in a way this
+   one's cases do not expect comes with a change to the neighbour;
+4. `specrig-cells --rules` and `specrig-flows`, where the project keeps what they write;
+5. `git diff --exit-code`: a record that fell behind its source, or was edited by hand.
+
+A branch that carries the specification alone is red by design, its new cases having no
+code yet: the suite stops its merge, not its review.
+
+Worth showing and not stopping for is `--coverage`: what to do about a place no case ran is
+for a person to say. It writes its cells into the models, so it is a job of its own.
+
+`--breaks` and `--bare` are not worth running there. They take minutes, and what they find is
+for a person to answer too, before the hand-over. It stays in the feature's model as a cell,
+and step 3 fails until it has an answer. That they were not run at all CI does not see: the
+hand-over says it.
 
 ## Development
 

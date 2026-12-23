@@ -2,6 +2,7 @@ specrig: cells-fixtures/1
 new:
   - publishes payments.taken
 open:
+  - model
   - an order refunded × a payment for it
   - calls POST /payments × no answer
   - calls POST /payments × a refusal
@@ -20,4 +21,5 @@ open:
   - publishes payments.taken × published and the record not saved
 questions:
   - calls POST /payments × the work done and the answer lost
+unagreed: []
 fails: true

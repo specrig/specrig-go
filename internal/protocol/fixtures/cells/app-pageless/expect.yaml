@@ -1,0 +1,8 @@
+specrig: cells-fixtures/1
+of: app
+new: []
+open:
+  - touches
+questions: []
+unagreed: []
+fails: true

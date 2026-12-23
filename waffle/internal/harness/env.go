@@ -8,6 +8,9 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -82,12 +85,35 @@ func envReads(fset *token.FileSet, file *ast.File, root ast.Node, owners func([]
 
 func moduleReads(root string) []envRead {
 	var out []envRead
-	for _, read := range waffle.EnvReads(root) {
-		if typed, ok := readEnv(read); ok {
-			out = append(out, typed)
+	fset := token.NewFileSet()
+	_ = filepath.WalkDir(root, func(name string, entry fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return nil
+		case entry.IsDir():
+			if name != root && foreign(root, name) {
+				return filepath.SkipDir
+			}
+			return nil
+		case !strings.HasSuffix(name, ".go"), strings.HasSuffix(name, "_gen.go"), strings.HasSuffix(name, "_test.go"):
+			return nil
 		}
-	}
+		if file, err := parser.ParseFile(fset, name, nil, parser.SkipObjectResolution); err == nil {
+			out = append(out, envReads(fset, file, file, nil)...)
+		}
+		return nil
+	})
 	return out
+}
+
+// What `go build ./...` passes over, the suite and a module inside the module.
+func foreign(root, dir string) bool {
+	switch base := filepath.Base(dir); {
+	case strings.HasPrefix(base, "."), strings.HasPrefix(base, "_"), base == "testdata", base == "vendor", dir == filepath.Join(root, "tests"):
+		return true
+	}
+	_, err := os.Stat(filepath.Join(dir, "go.mod"))
+	return err == nil
 }
 
 func readEnv(read waffle.EnvRead) (envRead, bool) {
@@ -220,6 +246,10 @@ var predeclared = map[string]bool{
 func placeholder(key, typ string) string {
 	switch typ {
 	case "string":
+		// waffle's own commands resolve it while the container is built.
+		if key == "DAEMON_HOST" {
+			return `"127.0.0.1"`
+		}
 		return strconv.Quote(strings.ToLower(strings.ReplaceAll(key, "_", "-")) + ".harness.invalid")
 	case "bool":
 		return "false"

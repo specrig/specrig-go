@@ -2,6 +2,7 @@ package standin
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -112,5 +113,31 @@ func TestTraceOrdersACallByWhenItArrived(t *testing.T) {
 	}
 	if got[1].Seq >= got[0].Seq {
 		t.Errorf("the held call began at %d, the quick one at %d", got[1].Seq, got[0].Seq)
+	}
+}
+
+func TestARequestIsRecordedWithWhatItWasAnswered(t *testing.T) {
+	trace.Enable("shop")
+	since := len(trace.Records())
+	b, c := newBackend(t, Options{Name: "orders"})
+	b.Reply("GET", "/orders/1", 200, nil)
+	b.Reply("GET", "/orders/2", 404, map[string]string{"type": "order_not_found"})
+	b.Reply("GET", "/orders/3", 404, map[string]string{"type": "https://orders.test/problems/404"})
+	b.TimeOut("GET", "/orders/4")
+
+	for _, path := range []string{"/orders/1", "/orders/2", "/orders/3"} {
+		send(t, c, "GET", path, "")
+	}
+	if _, err := c.Get(host + "/orders/4"); err == nil {
+		t.Error("the request that timed out was answered")
+	}
+
+	var got []string
+	for _, r := range records(t, since) {
+		got = append(got, r.Answered+"|"+r.Error)
+	}
+	want := []string{"HTTP 200|", "|HTTP 404 order_not_found", "|HTTP 404", "|no answer"}
+	if !slices.Equal(got, want) {
+		t.Errorf("recorded %q, want %q", got, want)
 	}
 }

@@ -1,0 +1,7 @@
+specrig: cells-fixtures/1
+new: []
+open: []
+questions: []
+unagreed:
+  - "feature/refunds.feature: No more is refunded than was paid"
+fails: false

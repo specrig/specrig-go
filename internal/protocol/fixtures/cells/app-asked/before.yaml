@@ -1,0 +1,15 @@
+specrig: cells/1
+service: portal
+feature: A customer pays for an order
+touches:
+  pages:
+    - /orders/{id}
+  calls:
+    - GET /orders/{}
+    - POST /orders/{}/payments
+    - POST /orders/{}/receipts
+cells:
+  - cell: calls POST /orders/{}/payments × pressed again before the answer
+    answer: case
+    says: "orders.feature: Pressing \"Pay\" twice sends one payment"
+    whose: the owner, 2026-12-23

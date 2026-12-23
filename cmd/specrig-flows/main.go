@@ -15,8 +15,9 @@ const usage = `usage: specrig-flows <root> <index.yaml>
 Every service below root, a directory holding tests/surface.yaml or
 tests/flows.yaml, is taken as the whole system. The index is written to
 index.yaml and a page per flow beside it; a page it wrote before and would not
-write now is removed. It fails on prose that lost its flow and on what the
-services' records leave unclosed.`
+write now is removed. It fails on what the services' records leave unclosed, and
+tells, under never_met and never_given, the refusals two services' cases disagree
+on.`
 
 func main() {
 	args := os.Args[1:]

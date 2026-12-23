@@ -246,7 +246,7 @@ func (r *recording) end(err error) {
 	if err != nil && !errors.Is(err, io.EOF) {
 		out.Error = refusal(err)
 	} else {
-		out.Response = list(r.received)
+		out.Response, out.Answered = list(r.received), answered(r.dir)
 	}
 	record.Write(out)
 }
@@ -267,9 +267,17 @@ func call(began int64, dir, method string, args, reply any, err error) {
 	if err != nil {
 		r.Error = refusal(err)
 	} else {
-		r.Response = message(reply)
+		r.Response, r.Answered = message(reply), answered(dir)
 	}
 	record.Write(r)
+}
+
+// A branch of the service's own call carries no answer: gRPC has one way to succeed.
+func answered(dir string) string {
+	if dir == "out" {
+		return codes.OK.String()
+	}
+	return ""
 }
 
 func refusal(err error) string {

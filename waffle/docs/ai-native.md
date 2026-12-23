@@ -124,8 +124,8 @@ either. Reading the requirements again does not find it either — the eye sees 
 is written.
 
 So the gaps are found by walking, not reading. The model lists what the feature
-touches — its actors, the states of what it changes, its inputs, the neighbours it
-calls and publishes to — and each pairing of one of them with what can go wrong is
+touches — its actors, the states of what it changes, the rules it keeps, its inputs, the
+neighbours it calls and publishes to — and each pairing of one of them with what can go wrong is
 a cell: an order already cancelled and a payment for it, the provider charging the
 card and the answer timing out. Every cell gets an answer: the case that pins it,
 another cell whose answer holds, a fact that makes it impossible, the owner's
@@ -139,9 +139,32 @@ feature would ask the owner the same questions — or get different answers.
 `specrig-cells` does the part an agent cannot be trusted with: it adds every cell
 of the operations and events the model names from `tests/surface.yaml`, and fails
 while a cell is unanswered, a case or cell it names is gone, an out of scope does
-not say whose decision it is, or a question is open. Whether
-an answer is right, and whether the model names everything the feature touches,
-is still a reader's to judge.
+not say whose decision it is, or a question is open. Given the repository with
+`--system`, it also asks about every refusal a neighbour's cases give and this
+service's never got, and every one a caller counts on and this service's cases
+never give. Whether an answer is right, and whether the model names everything the
+feature touches, is still a reader's to judge.
+
+A feature goes from its requirements to the rules and the model, to the cases, and only
+then to the code. The way back is a check on that: given the suite's coverage with
+`--coverage`, `specrig-cells` asks about each place in the feature's code no case ran. In
+old code it is behaviour nobody agreed to, in new code more than was approved. It says
+what to ask the owner, never what the answer is.
+
+Code a case ran is not yet code a case checks. Once, before the hand-over, `specrig-cells
+--breaks --since main --first "go test ./tests/... -run '/(<title>|<title>)'" . -- go test
+./tests/...` makes each condition the branch changed always true and always false and names
+those no case noticed: a case is missing, the code is not needed, or nobody outside sees the
+difference. The feature's own cases are tried first, and the whole suite only on what they
+stay green on. It replaces the break an agent used to put in by hand and take out again: the
+files stay as they are, and the project is not copied.
+
+`specrig-cells --rules tests/rules.md .` gathers the models and the `Rule`s of the cases on
+one page: what the service keeps to, what the owner decided and what is still open. A few
+hundred cases follow from a few dozen rules, so that page is read first, as a diff. It also
+puts the answers to one kind of cell side by side — what every consumer does with an event
+delivered twice, say — because two features asked months apart get two answers and nobody
+sees both.
 
 ### Measurements the rule leans on
 
@@ -296,6 +319,11 @@ and a spike is exempt entirely. Keeping the cycle for features and design
 defects while dropping it elsewhere is a smaller step than switching it off, and
 it is the shape most teams actually want.
 
+**One of waffle's tools is left out the same way**: a line in `CONTRIBUTING.md`
+naming the tool and what does its job instead. Without one an agent writes with
+all of waffle, and [the harness](harness.md#a-tool-the-service-leaves-out) says
+what the suite then needs told.
+
 **A repository file and a task are different scopes.** `CONTRIBUTING.md` says how
 this service lives, always, and a session cannot choose otherwise. "Quickly, just
 this once" is a property of one task and belongs in the task. Putting it in the
@@ -373,16 +401,18 @@ workflow that gets abandoned at the first step that does not work.
 specification and judging it, and no pipeline can check that a person did. A
 pipeline can check that a *string* is present, which is worse than checking
 nothing: it trains everyone to paste a link, and then the merge request carries a
-"specification approved" mark that nobody consciously gave. Approval is an act
-inside a session; what has to survive the session is the specification itself, in
-the repository, and a link to the ticket where the delta was argued. Only the
-first of those is worth a machine check, and the bullet above is its honest form.
+"specification approved" mark that nobody consciously gave. Approval is the human's
+act, and the plugin keeps what it was given for on their machine, where the next
+session goes on from it; the repository carries the specification itself and a link
+to the ticket where the delta was argued. Only the first of those is worth a machine
+check, and the bullet above is its honest form.
 
 **Deliberately unchecked: writes through the shell.** The plugin checks the
 editing tools, and a file rewritten by a shell command passes it. Comparing the
 tree before and after each command would catch the write only after it happened,
 and a parallel session in another mode writes to the same tree legitimately — the
-check would report on correct work as often as on a violation.
+check would report on correct work as often as on a violation. A case rewritten
+that way shows at the hand-over, in what has changed since the approval.
 
 What the first services through this showed, worth knowing before yours: the
 expensive parts were not the runner but the decisions around it — binding at the

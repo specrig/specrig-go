@@ -9,14 +9,7 @@ import (
 func page(p project, f Flow, entry bool) []byte {
 	var b strings.Builder
 	b.WriteString(pageHeader)
-	title := f.Title
-	if title == "" {
-		title = f.Entry
-	}
-	fmt.Fprintf(&b, "\n# %s\n\n", title)
-	if f.Description != "" {
-		fmt.Fprintf(&b, "%s\n\n", f.Description)
-	}
+	fmt.Fprintf(&b, "\n# %s\n\n", f.Entry)
 	origin, senders := p.origin(f, entry)
 	fmt.Fprintf(&b, "Entry: `%s` — %s\n\n", f.Entry, origin)
 	if len(senders) > 0 {
@@ -54,9 +47,6 @@ func page(p project, f Flow, entry bool) []byte {
 		s := p.steps[id]
 		fmt.Fprintf(&b, "\n## %d. %s · %s\n\n", i+1, s.service, short(s.input.Message))
 		fmt.Fprintf(&b, "`%s`\n\n", s.input.Message)
-		if s.input.Description != "" {
-			fmt.Fprintf(&b, "%s\n\n", s.input.Description)
-		}
 		if i == 0 {
 			p.cases(&b, s)
 			continue
@@ -149,9 +139,6 @@ func (p project) branchName(s step, br Branch) string {
 
 func (p project) branch(b *strings.Builder, s step, svc service, br Branch, level string, told map[*parsedRule]bool) {
 	fmt.Fprintf(b, "%s %s\n\n", level, p.branchName(s, br))
-	if br.Description != "" {
-		fmt.Fprintf(b, "%s\n\n", br.Description)
-	}
 	var rule *parsedRule
 	for _, c := range svc.listed(br.Cases) {
 		if c.rule != rule {
@@ -322,20 +309,8 @@ func within(inner, outer []int) bool {
 	return true
 }
 
-// What people wrote on the branches, or, where they wrote nothing, in how many
-// cases: of the step's, or of the enclosing block's when there is one.
+// In how many cases: of the step's, or of the enclosing block's when there is one.
 func condition(in Input, who, of []int, step int) string {
-	var prose []string
-	for _, i := range who {
-		if in.Branches[i].Description == "" {
-			prose = nil
-			break
-		}
-		prose = append(prose, strings.Join(strings.Fields(in.Branches[i].Description), " "))
-	}
-	if len(prose) > 0 {
-		return strings.Join(prose, "; or ")
-	}
 	if of != nil {
 		return fmt.Sprintf("in %d of these %d", cases(in, who), cases(in, of))
 	}

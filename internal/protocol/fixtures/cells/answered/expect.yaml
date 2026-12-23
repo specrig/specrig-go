@@ -2,4 +2,6 @@ specrig: cells-fixtures/1
 new: []
 open: []
 questions: []
+unagreed:
+  - "Paid is final: a payment is never undone here."
 fails: false

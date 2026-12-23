@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 
@@ -40,17 +39,7 @@ func HTTP(next http.Handler) http.Handler {
 		}
 		answer := rec.decoded()
 		out := record.Record{Seq: began, Dir: "in", Kind: "http", Name: name, Request: record.Raw(body), Response: record.Raw(answer)}
-		status := fmt.Sprintf("HTTP %d", rec.status)
-		switch {
-		case rec.status >= http.StatusBadRequest:
-			out.Error = status
-			var refusal struct{ Type string }
-			if json.Unmarshal(answer, &refusal) == nil && refusal.Type != "" {
-				out.Error += " " + refusal.Type
-			}
-		default:
-			out.Answered = status
-		}
+		out.Answered, out.Error = record.HTTP(rec.status, answer)
 		record.Write(out)
 	})
 }

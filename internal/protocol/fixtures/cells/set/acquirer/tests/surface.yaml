@@ -1,0 +1,5 @@
+specrig: surface/1
+service: acquirer
+serves:
+  - GET /payments/{id}
+  - POST /payments

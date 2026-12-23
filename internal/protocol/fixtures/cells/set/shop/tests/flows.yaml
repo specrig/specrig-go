@@ -1,0 +1,17 @@
+specrig: flows/2
+service: shop
+inputs:
+  - message: http POST /orders/{id}/payments
+    branches:
+      - sends:
+          - http POST /payments
+        answered: HTTP 201
+        cases:
+          - "payments.feature: Paying twice charges the customer once"
+      - refused: HTTP 409 order_is_paid
+        cases:
+          - "payments.feature: An order that is <state> takes no payment"
+outputs:
+  - message: http POST /payments
+    answers:
+      - HTTP 201

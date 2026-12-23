@@ -1,0 +1,28 @@
+specrig: cells-fixtures/1
+of: app
+new:
+  - calls POST /orders/{}/receipts
+open:
+  - pages /orders/{id} × opened by its link
+  - pages /orders/{id} × reloaded or gone back to
+  - pages /orders/{id} × the session over
+  - pages /orders/{id} × changed elsewhere since it opened
+  - calls GET /orders/{} × still on its way
+  - calls GET /orders/{} × nothing in it
+  - calls GET /orders/{} × missing a field it may lack
+  - calls GET /orders/{} × a refusal
+  - calls GET /orders/{} × no answer
+  - calls GET /orders/{} × answered after a later one
+  - calls POST /orders/{}/payments × something typed empty or malformed
+  - calls POST /orders/{}/payments × a refusal
+  - calls POST /orders/{}/payments × no answer, the work done or not
+  - calls POST /orders/{}/payments × the user gone before the answer
+  - calls POST /orders/{}/receipts × something typed empty or malformed
+  - calls POST /orders/{}/receipts × pressed again before the answer
+  - calls POST /orders/{}/receipts × a refusal
+  - calls POST /orders/{}/receipts × no answer, the work done or not
+  - calls POST /orders/{}/receipts × the user gone before the answer
+questions: []
+unagreed:
+  - "feature/orders.feature: An order is paid once, however many times the customer presses"
+fails: true
