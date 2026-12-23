@@ -56,8 +56,8 @@ github.com/rogpeppe/go-internal v1.14.1 h1:UQB4HGPB6osV0SQTLymcB4TgvyWu6ZyliaW0t
 github.com/rogpeppe/go-internal v1.14.1/go.mod h1:MaRKkUm5W0goXpeCfT7UZI6fk/L7L7so1lCWt35ZSgc=
 github.com/rs/zerolog v1.35.1 h1:m7xQeoiLIiV0BCEY4Hs+j2NG4Gp2o2KPKmhnnLiazKI=
 github.com/rs/zerolog v1.35.1/go.mod h1:EjML9kdfa/RMA7h/6z6pYmq1ykOuA8/mjWaEvGI+jcw=
-github.com/specrig/specrig-go v0.5.2 h1:ngHAQWeUCRXE87nHyDSSX9OYzZ4id4rRiV+k//e1lyk=
-github.com/specrig/specrig-go v0.5.2/go.mod h1:U4S2QdLBSz61YmxK4so8v+28o0tyHf9YjF5sgHcJAbM=
+github.com/specrig/specrig-go v0.6.0 h1:p/VTiljh5srmIJ6dJKJHH+1oXU5Ql+5qM7V2H7oK3KY=
+github.com/specrig/specrig-go v0.6.0/go.mod h1:U4S2QdLBSz61YmxK4so8v+28o0tyHf9YjF5sgHcJAbM=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 go.opentelemetry.io/auto/sdk v1.2.1 h1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64=
