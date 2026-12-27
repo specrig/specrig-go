@@ -106,6 +106,14 @@ type Cell struct {
 	Answer string `yaml:"answer"`
 	Says   Says   `yaml:"says"`
 	Whose  string `yaml:"whose"`
+	Awaits string `yaml:"awaits"`
+}
+
+// awaited is the neighbour an answer holds only once it has changed, and what it has to do.
+func (c Cell) awaited() (neighbour, does string, ok bool) {
+	neighbour, does, _ = strings.Cut(c.Awaits, ": ")
+	neighbour, does = strings.TrimSpace(neighbour), strings.TrimSpace(does)
+	return neighbour, does, neighbour != "" && does != ""
 }
 
 // Says is the answer of a cell: one text, or the cases and cells a case or as names.
@@ -210,20 +218,52 @@ func Models(service string) ([]string, error) {
 
 type Result struct {
 	Added []string
-	// Dropped are the cells a run of the suite added that nothing asks any more.
+	// Dropped are the cells of the code that nothing asks any more.
 	Dropped []Note
-	New     []string
+	// Unwritten is whether the file is left without what was added and dropped.
+	Unwritten bool
+	New       []string
 	// Open are the cells left unanswered and the parts not as the format has them.
 	Open []Note
 	// Questions are the cells answered by a question, with the question.
 	Questions []Note
 	// Unagreed are the rules with no whose; they fail nothing.
 	Unagreed []string
-	Counts   map[string]int
+	// Awaited are the changes of neighbours the answers wait for.
+	Awaited []Note
+	Counts  map[string]int
 }
 
 // Fails is whether the specification is unfinished: a cell open or a question asked.
 func (r Result) Fails() bool { return len(r.Open)+len(r.Questions) > 0 }
+
+// Summary is the count of each answer and of what fails nothing and is not done either.
+func Summary(results ...Result) string {
+	total, open, awaited, unagreed, counts := 0, 0, 0, map[string]bool{}, map[string]int{}
+	for _, r := range results {
+		open, awaited = open+len(r.Open), awaited+len(r.Awaited)
+		// Two models may name one file of cases, and its rules are theirs both.
+		for _, rule := range r.Unagreed {
+			unagreed[rule] = true
+		}
+		for answer, n := range r.Counts {
+			total += n
+			counts[answer] += n
+		}
+	}
+	var each []string
+	for _, answer := range Answers {
+		each = append(each, fmt.Sprintf("%s %d", answer, counts[answer]))
+	}
+	out := fmt.Sprintf("cells: %d — %s; rules nobody has agreed to: %d", total, strings.Join(each, ", "), len(unagreed))
+	if awaited > 0 {
+		out += fmt.Sprintf("; awaited of neighbours: %d", awaited)
+	}
+	if open > 0 {
+		out += fmt.Sprintf("; open: %d", open)
+	}
+	return out
+}
 
 type Note struct{ Cell, Text string }
 
@@ -258,7 +298,8 @@ func of(s surface.Surface, key string) []string {
 // Check adds the missing cells of touches to the file at path, writing it back
 // when it lacked any, and judges every cell against the service in dir. With a
 // system, the root of the services' set, their records add cells too, and so does what
-// was found in the code.
+// was found in the code. What was found by breaks and bare answers is written nowhere:
+// they are run while the models are closed.
 func Check(dir, path, system string, found ...Found) (Result, error) {
 	file, doc, err := read(path)
 	if err != nil {
@@ -349,7 +390,8 @@ func Check(dir, path, system string, found ...Found) (Result, error) {
 			return true
 		})
 	}
-	if len(r.Added)+len(r.Dropped) > 0 {
+	r.Unwritten = len(r.Added)+len(r.Dropped) > 0 && slices.ContainsFunc(found, func(f Found) bool { return f.kind != codeCell })
+	if len(r.Added)+len(r.Dropped) > 0 && !r.Unwritten {
 		if err := add(doc, r.Added); err != nil {
 			return Result{}, fmt.Errorf("%s: %w", path, err)
 		}
@@ -402,6 +444,7 @@ func Check(dir, path, system string, found ...Found) (Result, error) {
 			}
 		}
 		_, loop := finalAnswers(by, c, nil)
+		neighbour, does, awaited := c.awaited()
 		switch {
 		case c.Answer == "":
 			open("no answer")
@@ -417,12 +460,19 @@ func Check(dir, path, system string, found ...Found) (Result, error) {
 			open("ends in no answer: " + strings.Join(loop, " → "))
 		case c.Answer == "out" && strings.TrimSpace(c.Whose) == "":
 			open("out says not whose it is")
+		case c.Awaits != "" && !awaited:
+			open("awaits is not \"<service>: <what it has to do>\"")
+		case awaited && strings.TrimSpace(c.Whose) == "":
+			open("awaits " + neighbour + " and says not whose word it is")
 		case c.Answer == "case" && at[c.Cell] != "":
 			open(ofCode[kindOf(c.Cell)].missed)
 		case settled[c.Cell] != "":
 			open(settled[c.Cell] + ": does the answer still hold?")
 		default:
 			r.Counts[c.Answer]++
+			if awaited {
+				r.Awaited = append(r.Awaited, Note{neighbour, does})
+			}
 			if c.Answer == "question" {
 				r.Questions = append(r.Questions, Note{c.Cell, c.Says.String()})
 			}
@@ -480,7 +530,7 @@ func unknownKeys(root *yaml.Node) []Note {
 			for _, c := range value.Content {
 				var named Cell
 				_ = c.Decode(&named)
-				look(named.Cell, c, "cell", "answer", "says", "whose")
+				look(named.Cell, c, "cell", "answer", "says", "whose", "awaits")
 			}
 		}
 	}

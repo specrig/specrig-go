@@ -1,0 +1,9 @@
+specrig: cells-fixtures/1
+new: []
+open:
+  - an order declined × its payment
+  - an order returned × its payment
+questions: []
+unagreed: []
+awaited: []
+fails: true

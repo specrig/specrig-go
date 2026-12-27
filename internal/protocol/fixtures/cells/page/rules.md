@@ -45,6 +45,7 @@ After a rule, in brackets, is whose word it is. One with nobody's may only say w
 - an order refunded × a payment for it — An order that is \<state> takes no payment · payments.feature (the owner, 2026-12-21)
 - an order in another currency × a payment for it — **out**: An order is paid in one currency. (the owner, 2026-12-20)
 - **out**: An order placed by the shop's own staff is paid without the provider. (the owner, 2026-12-22)
+- an order declined × its payment — **fact**: The stock voids the payment of an order it declines., **awaited of stock** (the owner, 2026-12-27)
 
 **Open**
 
@@ -81,6 +82,14 @@ After a rule, in brackets, is whose word it is. One with nobody's may only say w
 **Decided**
 
 - serves /stock.Stock/Reserve × the same request again — **out**: A second reservation of one order is harmless. (the owner, 2026-12-21)
+
+## Awaited of neighbours
+
+What the answers above hold only with, and the neighbour does not do yet.
+
+### stock
+
+- void the payment of an order it declines — for **shop**, A customer pays for an order (the owner, 2026-12-27)
 
 ## Asked alike
 

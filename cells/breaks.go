@@ -364,6 +364,9 @@ func Leaves(file string) bool {
 	return slices.Contains([]string{"cs", "js", "vue", "svelte"}, Language(file))
 }
 
+// slack is what a run may take over three times the suite's own time.
+var slack = 30 * time.Second
+
 // Try runs each break on First and, where that stays green, on the whole suite. It starts
 // no run it has no time for, and takes what an earlier Try found for what has not changed.
 func (s Suite) Try(ctx context.Context, breaks []Break, most time.Duration) (Broken, error) {
@@ -404,34 +407,36 @@ func (s Suite) Try(ctx context.Context, breaks []Break, most time.Duration) (Bro
 		if len(todo) == 0 || late {
 			continue
 		}
-		var took time.Duration
-		sure := false
+		// Timed before any break: the first one may never end.
+		took, sure := known.took(command), false
+		if remains := most - time.Since(began); took == 0 && remains > 0 {
+			r, err := stage.asTheyAre(ctx, langs, remains, "")
+			if err != nil {
+				return broken, err
+			}
+			if took, sure = r.Took, true; !r.Late {
+				known.time(command, took)
+			}
+		}
 		for n, b := range todo {
-			remains := most - time.Since(began)
-			if late = took >= remains; late {
-				broken.Took = took
+			broken.Took = took
+			if late = took >= most-time.Since(began); late {
 				green = append(green, todo[n:]...)
 				break
-			}
-			limit, guess, alone := 3*took+30*time.Second, took == 0, !ran
-			if guess {
-				limit = remains
 			}
 			ran = true
-			r, err := stage.Run(ctx, b.file, b.always(b.body, b.way), langs, limit, io.Discard)
-			// A suite green on a break is green without it: only a red one is to be told apart.
-			if err == nil && !sure && !(r.Green && r.Taken) && (alone || !r.Late) {
-				sure = true
-				took, err = stage.asTheyAre(ctx, langs, "")
-			}
-			// Stopped for want of time, unless it had all of it and that was enough.
-			if late = err == nil && guess && r.Late && (took == 0 || r.Took < 3*took+30*time.Second); late {
-				broken.Took = took
-				green = append(green, todo[n:]...)
-				break
-			}
-			if took == 0 {
-				took = r.Took
+			r, err := stage.Run(ctx, b.file, b.always(b.body, b.way), langs, 3*took+slack, io.Discard)
+			// Timed by an earlier Try, the suite may be red by now for a reason of its own.
+			if err == nil && !sure && !(r.Green && r.Taken) {
+				var now Ran
+				if now, err = stage.asTheyAre(ctx, langs, 0, ""); err == nil {
+					took, sure = now.Took, true
+					known.time(command, took)
+				}
+				if err == nil && r.Late && r.Took < 3*took+slack {
+					green = append(green, b)
+					continue
+				}
 			}
 			broken.Took = took
 			untried := func(why string) {
@@ -463,21 +468,21 @@ func (s Suite) Try(ctx context.Context, breaks []Break, most time.Duration) (Bro
 		return cmp.Or(strings.Compare(a.File, b.File), a.At[0].From-b.At[0].From)
 	})
 	if leaves && ran {
-		_, err = Suite{Dir: s.Dir, Command: stages[0]}.asTheyAre(ctx, langs, " after the breaks")
+		_, err = Suite{Dir: s.Dir, Command: stages[0]}.asTheyAre(ctx, langs, 0, " after the breaks")
 	}
 	return broken, err
 }
 
-func (s Suite) asTheyAre(ctx context.Context, langs []string, when string) (time.Duration, error) {
-	r, err := s.Run(ctx, "", "", langs, 0, io.Discard)
+func (s Suite) asTheyAre(ctx context.Context, langs []string, limit time.Duration, when string) (Ran, error) {
+	r, err := s.Run(ctx, "", "", langs, limit, io.Discard)
 	switch {
-	case err != nil:
+	case err != nil, r.Late:
 	case !r.Green:
 		err = fmt.Errorf("`%s` is red on the files as they are%s:\n%s", strings.Join(s.Command, " "), when, r.Tail)
 	case !r.Taken:
 		err = fmt.Errorf("`%s` takes no break: its harness knows no SPECRIG_BREAK, or the command does not hand it on", strings.Join(s.Command, " "))
 	}
-	return r.Took, err
+	return r, err
 }
 
 // merged has the places that read the same as one.

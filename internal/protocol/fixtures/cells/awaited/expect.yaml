@@ -1,0 +1,8 @@
+specrig: cells-fixtures/1
+new: []
+open: []
+questions: []
+unagreed: []
+awaited:
+  - "ledger: void the payment of an order it declines"
+fails: false

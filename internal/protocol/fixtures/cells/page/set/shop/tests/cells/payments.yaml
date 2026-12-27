@@ -32,6 +32,11 @@ cells:
     answer: out
     says: An order placed by the shop's own staff is paid without the provider.
     whose: the owner, 2026-12-22
+  - cell: an order declined × its payment
+    answer: fact
+    says: The stock voids the payment of an order it declines.
+    awaits: "stock: void the payment of an order it declines"
+    whose: the owner, 2026-12-27
   - cell: serves POST /orders/{id}/payments × zero or negative
     answer: fact
     says: The router takes no such id.

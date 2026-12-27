@@ -234,6 +234,9 @@ func suite(red string) int {
 	_ = os.WriteFile(filepath.Join(dir, "taken"), nil, 0o644)
 	for _, word := range strings.Split(red, ";") {
 		word, hangs := strings.CutPrefix(word, "hangs on ")
+		if word == "as it is" && len(overlay.Replace) == 0 {
+			time.Sleep(time.Minute)
+		}
 		if word != "" && strings.Contains(strings.Join(strings.Fields(string(code)), " "), word) {
 			if hangs {
 				time.Sleep(time.Minute)
@@ -281,6 +284,7 @@ func TestABreakNoCaseNoticesIsACellUntilOneDoes(t *testing.T) {
 	model := filepath.Join(dir, "tests", "cells", "refunds.yaml")
 	try := func() (Broken, Result) {
 		t.Helper()
+		was, _ := os.ReadFile(model)
 		breaks, err := Choose(dir, []string{model}, "", nil)
 		if err != nil || len(breaks) != 4 {
 			t.Fatalf("%v, chose %d breaks, want 4", err, len(breaks))
@@ -292,6 +296,9 @@ func TestABreakNoCaseNoticesIsACellUntilOneDoes(t *testing.T) {
 		r, err := Check(dir, model, "", b.Found(dir))
 		if err != nil {
 			t.Fatal(err)
+		}
+		if now, _ := os.ReadFile(model); string(now) != string(was) || !r.Unwritten && len(r.Added)+len(r.Dropped) > 0 {
+			t.Errorf("the model is written, or said to be:\n%s", now)
 		}
 		return b, r
 	}
@@ -314,14 +321,15 @@ func TestABreakNoCaseNoticesIsACellUntilOneDoes(t *testing.T) {
 		t.Errorf("left behind: %q", left)
 	}
 
+	empty, _ := os.ReadFile(model)
+	write(t, dir, "tests/cells/refunds.yaml", strings.Replace(string(empty), "cells: []", "cells:\n  - cell: \""+late+"false\"\n    answer: fact\n    says: Nobody sees it.\n", 1))
 	t.Setenv("SPECRIG_CELLS_SUITE", "order.paidDaysAgo > 30) || true;order.paidDaysAgo > 30) && false;order.torn) || true")
 	write(t, dir, "tests/feature/late.feature", "Feature: Late\n")
 	if _, r = try(); len(r.Dropped) != 1 || r.Dropped[0].Cell != late+"false" {
 		t.Errorf("dropped %q once a case notices", r.Dropped)
 	}
 
-	body, _ := os.ReadFile(model)
-	kept := strings.Replace(string(body), "cells: []", "cells:\n  - cell: \""+late+"false\"\n    answer: out\n    says: Never mind.\n    whose: the owner\n  - cell: \""+torn+"false\"\n    answer: fact\n    says: Nobody sees it.\n", 1)
+	kept := strings.Replace(string(empty), "cells: []", "cells:\n  - cell: \""+late+"false\"\n    answer: out\n    says: Never mind.\n    whose: the owner\n  - cell: \""+torn+"false\"\n    answer: fact\n    says: Nobody sees it.\n", 1)
 	if err := os.WriteFile(model, []byte(kept), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -340,8 +348,8 @@ func TestBreaksAreNotTriedOnASuiteThatCannotSay(t *testing.T) {
 		dir, s, runs := broken(t, c.red)
 		breaks, _ := Choose(dir, []string{filepath.Join(dir, "tests", "cells", "refunds.yaml")}, "", nil)
 		_, err := s.Try(context.Background(), breaks, time.Hour)
-		if err == nil || !strings.Contains(err.Error(), c.want) || runs() != 2 {
-			t.Errorf("%q: %v after %d runs, want %q after 2", c.red, err, runs(), c.want)
+		if err == nil || !strings.Contains(err.Error(), c.want) || runs() != 1 {
+			t.Errorf("%q: %v after %d runs, want %q after 1", c.red, err, runs(), c.want)
 		}
 	}
 }
@@ -386,13 +394,44 @@ func TestBreaksThereIsNoTimeForAreLeftToTheNextRun(t *testing.T) {
 }
 
 func TestASuiteStoppedForWantOfTimeHasNoticedNothing(t *testing.T) {
-	dir, s, runs := broken(t, "hangs on order.paidDaysAgo > 30) && false")
+	dir, s, runs := broken(t, "as it is")
 	breaks, _ := Choose(dir, []string{filepath.Join(dir, "tests", "cells", "refunds.yaml")}, "", nil)
 
 	b, err := s.Try(context.Background(), breaks, time.Second)
 
-	if err != nil || b.Noticed != 0 || b.Left != 4 || runs() != 3 {
-		t.Errorf("%v, noticed %d, left %d after %d runs, want 4 left after a break and two runs without one", err, b.Noticed, b.Left, runs())
+	if err != nil || b.Noticed != 0 || b.Left != 4 || runs() != 1 {
+		t.Errorf("%v, noticed %d, left %d after %d runs, want 4 left after a run without a break", err, b.Noticed, b.Left, runs())
+	}
+}
+
+func TestABreakThatNeverEndsIsNoticedAndTheRestAreTried(t *testing.T) {
+	was := slack
+	slack = time.Second
+	t.Cleanup(func() { slack = was })
+	dir, s, _ := broken(t, "hangs on order.paidDaysAgo > 30) && false")
+	breaks, _ := Choose(dir, []string{filepath.Join(dir, "tests", "cells", "refunds.yaml")}, "", nil)
+	began := time.Now()
+
+	b, err := s.Try(context.Background(), breaks, time.Hour)
+
+	if err != nil || b.Noticed != 1 || len(b.Unnoticed) != 2 || b.Left != 0 || time.Since(began) > 30*time.Second {
+		t.Errorf("%v, noticed %d, not noticed %d, left %d in %s", err, b.Noticed, len(b.Unnoticed), b.Left, time.Since(began))
+	}
+}
+
+func TestTheNextTryDoesNotTimeTheSuiteAgain(t *testing.T) {
+	dir, s, runs := broken(t, "")
+	breaks, _ := Choose(dir, []string{filepath.Join(dir, "tests", "cells", "refunds.yaml")}, "", nil)
+	if _, err := s.Try(context.Background(), breaks[1:2], time.Hour); err != nil {
+		t.Fatal(err)
+	}
+	before := runs()
+
+	_, err := s.Try(context.Background(), breaks[3:], time.Hour)
+
+	// The break and the run after, which builds the service as it is.
+	if err != nil || runs()-before != 2 {
+		t.Errorf("%v, %d runs, want 2", err, runs()-before)
 	}
 }
 
@@ -478,7 +517,7 @@ func TestABreakIsRunAgainOnceWhatDecidedItChanged(t *testing.T) {
 		c.change(dir, &s)
 		b, err := s.Try(context.Background(), choose(), time.Hour)
 
-		want := map[int]int{6: 0, 2: 4 + 1, 0: 6 + 2}[c.known]
+		want := map[int]int{6: 0, 2: 4 + 2, 0: 6 + 2}[c.known]
 		if err != nil || b.Known != c.known || runs()-before != want {
 			t.Errorf("%s: %v, knew %d and ran %d, want %d and %d", c.name, err, b.Known, runs()-before, c.known, want)
 		}

@@ -28,6 +28,12 @@ type memory struct {
 
 	Tests  map[string][]string `json:"tests"`
 	Breaks map[string]verdict  `json:"breaks"`
+	Suites map[string]timed    `json:"suites"`
+}
+
+type timed struct {
+	Took  time.Duration `json:"took"`
+	State string        `json:"state"`
 }
 
 type verdict struct {
@@ -40,7 +46,7 @@ var records = []string{"tests/flows.yaml", "tests/surface.yaml", "tests/checks.y
 // recall forgets everything once a line of the tests is changed or gone: the case that
 // noticed may be the one it stood in.
 func recall(dir string, again bool) (*memory, error) {
-	m := &memory{Tests: map[string][]string{}, Breaks: map[string]verdict{}}
+	m := &memory{Tests: map[string][]string{}, Breaks: map[string]verdict{}, Suites: map[string]timed{}}
 	files, err := listed(dir)
 	if err != nil {
 		return nil, err
@@ -76,6 +82,9 @@ func recall(dir string, again bool) (*memory, error) {
 	var old memory
 	if body, err := os.ReadFile(m.path); err == nil && json.Unmarshal(body, &old) == nil && old.Breaks != nil && !again && grew(old.Tests, m.Tests) {
 		m.Breaks = old.Breaks
+		if old.Suites != nil {
+			m.Suites = old.Suites
+		}
 	}
 	return m, nil
 }
@@ -128,6 +137,23 @@ func (m *memory) of(b Break) string {
 
 func (m *memory) keep(b Break, made string) {
 	m.Breaks[b.key()] = verdict{made, m.state}
+	m.save()
+}
+
+// took is how long a command ran on the files as they are now, 0 when none did.
+func (m *memory) took(command []string) time.Duration {
+	if t := m.Suites[strings.Join(command, "\x00")]; t.State == m.state {
+		return t.Took
+	}
+	return 0
+}
+
+func (m *memory) time(command []string, took time.Duration) {
+	m.Suites[strings.Join(command, "\x00")] = timed{took, m.state}
+	m.save()
+}
+
+func (m *memory) save() {
 	if m.path == "" {
 		return
 	}

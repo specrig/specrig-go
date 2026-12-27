@@ -82,8 +82,8 @@ specrig-cells [--system <root>] [--coverage <file>] <service> [<cells.yaml>]
 adds to the model of each feature in the service's `tests/cells/`, or to the one
 file named, the cells of every operation and event it touches, from the service's
 `tests/surface.yaml`, and fails while a cell has no answer, a case it names does not
-exist, an `as` names neither a cell nor a case, an `out` does not say whose it is, no
-rule is written, or a question for the owner is open, as the protocol's
+exist, an `as` names neither a cell nor a case, an `out` or what is awaited of a neighbour
+does not say whose it is, no rule is written, or a question for the owner is open, as the protocol's
 [cells.md](https://github.com/specrig/protocol/blob/main/cells.md) says. With
 `--system` it also adds a cell for each refusal the service's cases and those of
 another service below `<root>` disagree on. With `--coverage`, a run of the suite recorded
@@ -95,16 +95,17 @@ specrig-cells --breaks [--since <revision>] [--first <command>] [--within <time>
 ```
 
 makes each condition of that code, or each one changed since the branch left the revision,
-always true and always false, runs the suite on each break, and adds a cell for each one no
+always true and always false, runs the suite on each break, and names a cell for each one no
 case noticed; with `--coverage` it leaves out what no case ran. No file of the service is
-changed and the project is not copied: the suite is given the broken text in the file's
+changed, the models included, and the project is not copied: the suite is given the broken text in the file's
 place, as
 [cells.md](https://github.com/specrig/protocol/blob/main/cells.md#what-a-suite-does-under-a-break)
 says, and a Go service's suite is `go test ./tests/...`.
 
 With `--first`, the command of the feature's own cases, the whole suite runs only on a break
 those stay green on. The breaks take ten minutes at most unless `--within` says otherwise,
-and the same command goes on with those left. One a case noticed is not run again while the
+and the same command goes on with those left. A break the suite never ends on is stopped after
+three times the suite's own time and half a minute, and counts as noticed. One a case noticed is not run again while the
 function around it and the tests' lines stand.
 
 ```bash
@@ -118,7 +119,7 @@ specrig-cells --bare [--within <time>] <service> [<cells.yaml>] -- <command>
 ```
 
 runs an app's suite with one field gone from the answers of each case, one the backend's
-contract does not require or lets be null, and adds a cell for each field the page
+contract does not require or lets be null, and names a cell for each field the page
 [breaks without](https://github.com/specrig/protocol/blob/main/cells.md#the-fields-an-app-breaks-without).
 
 ```bash
@@ -126,7 +127,8 @@ specrig-cells --rules <page.md> <root>
 ```
 
 writes one page of the services below `<root>`, or of the one it is: the rules, what the
-owner decided, the open questions, and the answers to one kind of cell side by side.
+owner decided, the open questions, what is awaited of each neighbour, and the answers to one
+kind of cell side by side.
 
 It is released, fetched and taken as a tool the same way as `specrig-flows`, under its own
 name.
@@ -152,8 +154,8 @@ Worth showing and not stopping for is `--coverage`: what to do about a place no 
 for a person to say. It writes its cells into the models, so it is a job of its own.
 
 `--breaks` and `--bare` are not worth running there. They take minutes, and what they find is
-for a person to answer too, before the hand-over. It stays in the feature's model as a cell,
-and step 3 fails until it has an answer. That they were not run at all CI does not see: the
+for a person to answer too, before the hand-over. Answered, it stays in the feature's model as
+a cell. That they were not run at all CI does not see: the
 hand-over says it.
 
 ## Development

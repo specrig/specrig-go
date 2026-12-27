@@ -1,0 +1,17 @@
+specrig: cells/1
+service: shop
+feature: A customer pays for an order
+model:
+  rules:
+    - rule: An order is charged once, however many times the customer pays.
+      whose: the owner, 2026-12-20
+cells:
+  - cell: an order declined × its payment
+    answer: fact
+    says: The ledger voids the payment of an order it declines.
+    awaits: "ledger: void the payment of an order it declines"
+  - cell: an order returned × its payment
+    answer: fact
+    says: The ledger refunds it.
+    awaits: the ledger refunds it
+    whose: the owner, 2026-12-27

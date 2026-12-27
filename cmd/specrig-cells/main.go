@@ -56,6 +56,11 @@ feature each, committed with the cases, specrig: cells/1:
         - "payments.feature: A refused card leaves the order awaiting payment"
         - "payments.feature: A refusal is shown to the customer"
       whose: the owner, 2026-12-20   # who answered and when; an out has one
+    - cell: an order cancelled × its payment
+      answer: fact
+      says: The provider refunds the payment of an order it is told is cancelled.
+      awaits: "billing: tell the provider that an order is cancelled"   # holds once a neighbour does so
+      whose: the owner, 2026-12-20   # and so has this
 
 Every cell of a page, operation or event under touches the file lacks is added to it,
 with no answer, from service/tests/surface.yaml. What an app calls, its surface having
@@ -63,12 +68,12 @@ clients alone, is asked about as its user meets it: still on its way, pressed ag
 before the answer. An entry the surface does not have is named as new. Named as open:
 a cell with no answer, a "says" that is empty, a case — "<file>: <title>", nothing
 after the title — that no .feature below service/tests holds, an as naming neither
-another cell of the file nor such a case or leading back to itself, an out with no
-whose, a model with no rule, an app's with no page, a rule naming no Rule of the cases
-or repeating one word for word, a service that is not the surface's, and a key the
+another cell of the file nor such a case or leading back to itself, an out or an awaits
+with no whose, a model with no rule, an app's with no page, a rule naming no Rule of the
+cases or repeating one word for word, a service that is not the surface's, and a key the
 format does not have. The questions for the owner are
-listed, and the rules nobody has agreed to. It fails while a cell is open or a
-question is.
+listed, the rules nobody has agreed to and what is awaited of neighbours. It fails
+while a cell is open or a question is.
 
 With --system, the records of every service below root add a cell for each refusal
 this service's cases and another's disagree on: "calls ... × a refusal: NotFound
@@ -87,11 +92,13 @@ generated code are left out, and in Go a line that only returns the error it got
 
 --breaks makes each condition of the code under touches always true and always false, one
 at a time, and runs <command>, which runs the whole suite, in the service's directory: a
-break the suite stays green on adds a cell, "break src/refunds.js × function refund(order)
-{ → order.late × always false", which lives as a cell of --coverage does. No file of the
-service is changed: the suite is given the broken text in its place. With --since, the
-conditions changed since the branch left the revision are broken, whatever model they are
-in; with --coverage, no condition that no case reached. The suite has to be green first.
+break the suite stays green on is a cell its model lacks, "break src/refunds.js × function
+refund(order) { → order.late × always false", which lives as a cell of --coverage does. No
+file of the service is changed, the models included: the suite is given the broken text in
+place of the file, and the cells are printed for whoever may edit the model to add. With
+--since, the conditions changed since the branch left the revision are broken, whatever
+model they are in; with --coverage, no condition that no case reached. The suite has to be green first,
+and is stopped on a break after three times what it took then and half a minute.
 With --first, a command that runs the cases of the feature alone, only a break those stay
 green on is run on the whole suite; a command that stops at its first failure is quicker.
 The breaks take --within at most, 10m unless given: the tool says how many are left and
@@ -105,15 +112,16 @@ it stays green.
 --bare asks what an app does without what a backend need not send. It runs <command>, the
 whole suite, as it is, and then again with one field gone from the answers of each case: one
 the backend's contract calls optional left out, one it lets be null made so. A field the app
-breaks without, an exception, "undefined" or "NaN" on the screen or in a request, adds a cell to
-the model whose calls have the request: "bare GET /orders × items[].courier null". A case that
-only misses the value it asserts is no find. The suite has to be green first and must not stop
-at its first failure, and the runs take --within at most, as the breaks do.
+breaks without, an exception, "undefined" or "NaN" on the screen or in a request, is a cell
+the model whose calls have the request lacks: "bare GET /orders × items[].courier null". It is
+printed, as of a break, and no model is written. A case that only misses the value it asserts
+is no find. The suite has to be green first and must not stop at its first failure, and the
+runs take --within at most, as the breaks do.
 
 --rules writes one page for people from the models and the cases of every service below
 root, or of the one root is: the rules, what the owner decided, the open questions, what
-no model touches yet, and the answers to one kind of cell side by side. tests/rules.md
-is the page of one service.`
+no model touches yet, what is awaited of each neighbour, and the answers to one kind of
+cell side by side. tests/rules.md is the page of one service.`
 
 func main() {
 	args := os.Args[1:]
@@ -231,11 +239,13 @@ func main() {
 		}
 		files = found
 	}
+	var results []cells.Result
 	for _, path := range files {
 		r, err := cells.Check(args[0], path, system, found...)
 		if err != nil {
 			fail(err)
 		}
+		results = append(results, r)
 		if report(r, path, len(files) > 1) {
 			code = 1
 		}
@@ -262,6 +272,9 @@ func main() {
 		for _, p := range places {
 			fmt.Printf("  %s %s: %s\n", p.File, p.Text, p.Why)
 		}
+	}
+	if len(results) > 1 {
+		fmt.Printf("all %d models: %s\n", len(results), cells.Summary(results...))
 	}
 	os.Exit(code)
 }
@@ -356,7 +369,10 @@ func report(r cells.Result, path string, named bool) (fails bool) {
 	if named {
 		fmt.Println(path)
 	}
-	if len(r.Added) > 0 {
+	switch {
+	case r.Unwritten:
+		fmt.Printf("not written to %s: %d cells to add, among the open below, and %d to take out, each after a -\n", path, len(r.Added), len(r.Dropped))
+	case len(r.Added) > 0:
 		fmt.Printf("+ %d cells of what the feature touches, with no answer yet, in %s\n", len(r.Added), path)
 	}
 	for _, n := range r.Dropped {
@@ -370,14 +386,6 @@ func report(r cells.Result, path string, named bool) (fails bool) {
 		for _, n := range r.Open {
 			fmt.Printf("  %s: %s\n", n.Cell, n.Text)
 		}
-	} else {
-		var counts []string
-		total := 0
-		for _, a := range cells.Answers {
-			total += r.Counts[a]
-			counts = append(counts, fmt.Sprintf("%s %d", a, r.Counts[a]))
-		}
-		fmt.Printf("cells: %d — %s\n", total, strings.Join(counts, ", "))
 	}
 	if len(r.Questions) > 0 {
 		fmt.Println("questions for the owner:")
@@ -391,5 +399,12 @@ func report(r cells.Result, path string, named bool) (fails bool) {
 			fmt.Printf("  %s\n", rule)
 		}
 	}
+	if len(r.Awaited) > 0 {
+		fmt.Println("awaited of neighbours:")
+		for _, n := range r.Awaited {
+			fmt.Printf("  %s: %s\n", n.Cell, n.Text)
+		}
+	}
+	fmt.Println(cells.Summary(r))
 	return r.Fails()
 }

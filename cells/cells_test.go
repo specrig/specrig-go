@@ -40,6 +40,7 @@ func TestFixtures(t *testing.T) {
 				Open      []string `yaml:"open"`
 				Questions []string `yaml:"questions"`
 				Unagreed  []string `yaml:"unagreed"`
+				Awaited   []string `yaml:"awaited"`
 				Fails     bool     `yaml:"fails"`
 			}
 			if err := yaml.Unmarshal(read("expect.yaml"), &want); err != nil {
@@ -85,10 +86,14 @@ func TestFixtures(t *testing.T) {
 				}
 				return out
 			}
+			var awaited []string
+			for _, n := range r.Awaited {
+				awaited = append(awaited, n.Cell+": "+n.Text)
+			}
 			for _, c := range []struct {
 				what      string
 				got, want []string
-			}{{"new", r.New, want.New}, {"dropped", cells(r.Dropped), want.Dropped}, {"open", cells(r.Open), want.Open}, {"questions", cells(r.Questions), want.Questions}, {"unagreed", r.Unagreed, want.Unagreed}} {
+			}{{"new", r.New, want.New}, {"dropped", cells(r.Dropped), want.Dropped}, {"open", cells(r.Open), want.Open}, {"questions", cells(r.Questions), want.Questions}, {"unagreed", r.Unagreed, want.Unagreed}, {"awaited", awaited, want.Awaited}} {
 				if !slices.Equal(c.got, c.want) && len(c.got)+len(c.want) > 0 {
 					t.Errorf("%s:\n got %q\nwant %q", c.what, c.got, c.want)
 				}
@@ -130,6 +135,21 @@ func TestARuleAgreedToInAnotherModelOfTheServiceIsAgreedTo(t *testing.T) {
 	}
 }
 
+func TestTheSummaryCountsWhatFailsNothingToo(t *testing.T) {
+	agreed := Result{Counts: map[string]int{"case": 2, "fact": 1}}
+	named := Result{Unagreed: []string{"b"}}
+	left := Result{Counts: map[string]int{"case": 1, "question": 1}, Unagreed: []string{"a", "b"}, Awaited: []Note{{"stock", "void it"}}, Open: []Note{{"a cell", "no answer"}}}
+
+	for want, got := range map[string]string{
+		"cells: 3 — case 2, as 0, fact 1, out 0, question 0; rules nobody has agreed to: 0":                                    Summary(agreed),
+		"cells: 5 — case 3, as 0, fact 1, out 0, question 1; rules nobody has agreed to: 2; awaited of neighbours: 1; open: 1": Summary(agreed, left, named),
+	} {
+		if got != want {
+			t.Errorf("got  %s\nwant %s", got, want)
+		}
+	}
+}
+
 func TestThePageOfRules(t *testing.T) {
 	want, err := os.ReadFile(filepath.Join(fixtures, "page", "rules.md"))
 	if err != nil {
@@ -141,7 +161,7 @@ func TestThePageOfRules(t *testing.T) {
 	if err != nil || string(got) != string(want) {
 		t.Fatalf("%v, the page as written:\n%s", err, got)
 	}
-	if want := (Totals{Services: 3, Rules: 8, Agreed: 4, Decided: 6, Open: 1}); totals != want {
+	if want := (Totals{Services: 3, Rules: 8, Agreed: 4, Decided: 7, Open: 1, Awaited: 1}); totals != want {
 		t.Fatalf("got %+v, want %+v", totals, want)
 	}
 }
